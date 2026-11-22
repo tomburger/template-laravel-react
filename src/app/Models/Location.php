@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Location extends Model
 {
-    protected $fillable = ['name'];
+    protected $fillable = ['name', 'payment_iban', 'payment_account', 'payment_bank_code'];
 
     // Layout data is fetched through its own endpoint, not with every location list
     protected $hidden = ['layout_svg', 'layout_image_path'];

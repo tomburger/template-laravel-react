@@ -12,6 +12,8 @@
     "axios": "^1.6.2",
     "bootstrap": "^5.3.8",
     "i18next": "^23.7.0",
+    "ibantools": "^4.5.4",
+    "qrcode": "^1.5.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-i18next": "^14.0.0",
@@ -19,6 +21,7 @@
   },
   "devDependencies": {
     "@types/bootstrap": "^5.2.11",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^18.2.37",
     "@types/react-dom": "^18.2.15",
     "@typescript-eslint/eslint-plugin": "^6.9.1",

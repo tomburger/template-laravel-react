@@ -127,6 +127,15 @@ An enrolled member can select one available unit in an open season and create a
 pending allocation at the applicable rule price. An existing active allocation
 blocks self-service allocation for that season; cancelled allocations do not.
 Season owners may still assign additional units through management.
+Members can view payment details for non-cancelled allocations. The payment
+view generates a Czech QR Platba code locally from the location's payment IBAN,
+the amount in CZK and the variable symbol when valid. Location owners and content
+managers can set or clear a Czech account number (including its optional prefix),
+bank code, and IBAN when editing a location. The editor calculates the IBAN for
+matching details but allows a separate IBAN to be entered. Members can see the
+stored domestic account for manual payments; if it differs from the IBAN, the
+payment view warns them and does not display a QR code. If the IBAN is missing,
+the payment view explains that a QR code cannot be shown.
 
 Season owners can adjust an enrolled member's or unit's category for that season
 without changing its general category. The adjusted category is used for new

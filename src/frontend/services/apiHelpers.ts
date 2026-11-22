@@ -24,7 +24,7 @@ export const apiErrorMessage = (err: any, fallback: string): string => {
 };
 
 // Response shapes (the OpenAPI spec does not describe responses, so Orval returns unknown)
-export type Location = { id: number; name: string; units_count: number; owners: UserOption[] };
+export type Location = { id: number; name: string; payment_iban: string | null; payment_account: string | null; payment_bank_code: string | null; units_count: number; owners: UserOption[] };
 export type Unit = { id: number; location_id: number; code: string; category: string | null };
 export type Member = {
   id: number;

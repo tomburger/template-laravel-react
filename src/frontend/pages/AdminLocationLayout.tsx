@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import PageLayout from '../components/PageLayout';
 import { useAuth } from '../context/AuthContext';
 import LocationLayoutViewer from '../components/LocationLayoutViewer';
+import LocationEditDrawer from '../components/LocationEditDrawer';
 import { useConfirm } from '../components/useConfirm';
 import { getEndpoints } from '../services/endpoints/endpoints';
 import { Location, Unit, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
@@ -16,6 +17,7 @@ const AdminLocationLayout: React.FC = () => {
   const locationId = Number(useParams().locationId);
   const { listLocations, listUnitsOfALocation, getLocationLayout, saveLocationLayout, clearLocationLayout } = getEndpoints();
   const [location, setLocation] = useState<Location | null>(null);
+  const [locationDrawerOpen, setLocationDrawerOpen] = useState(false);
   const [units, setUnits] = useState<Unit[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -30,6 +32,7 @@ const AdminLocationLayout: React.FC = () => {
   const [inputKey, setInputKey] = useState(0);
 
   const canEdit = location?.owners.some((owner) => owner.id === user?.id) ?? false;
+  const canEditLocation = !!location && (!!user?.is_content_manager || canEdit);
   const dirty = pendingFile !== null || svg !== savedSvg;
 
   useEffect(() => {
@@ -161,7 +164,14 @@ const AdminLocationLayout: React.FC = () => {
           <p className="mb-2">
             <Link to="/admin/locations" className="text-decoration-none">&larr; {t('adminLocationLayout.back')}</Link>
           </p>
-          <h1 className="h3 mb-1">{t('adminLocationLayout.title', { location: location?.name ?? '' })}</h1>
+          <div className="d-flex flex-wrap align-items-center gap-3 mb-1">
+            <h1 className="h3 mb-0">{t('adminLocationLayout.title', { location: location?.name ?? '' })}</h1>
+            {!loading && canEditLocation && (
+              <button type="button" className="btn btn-sm btn-dark" onClick={() => setLocationDrawerOpen(true)}>
+                {t('adminLocations.edit')}
+              </button>
+            )}
+          </div>
           <p className="text-muted">{t('adminLocationLayout.subtitle')}</p>
 
           {error && <div className="alert alert-danger">{error}</div>}
@@ -272,6 +282,13 @@ const AdminLocationLayout: React.FC = () => {
           )}
         </div>
       </div>
+      {locationDrawerOpen && location && (
+        <LocationEditDrawer
+          location={location}
+          onClose={() => setLocationDrawerOpen(false)}
+          onSaved={setLocation}
+        />
+      )}
       {dialog}
     </PageLayout>
   );

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AllocationStatus, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
 import { useConfirm } from './useConfirm';
 
-type MemberAllocation = {
+export type MemberAllocation = {
   id: number;
   season_name: string;
   location_name: string;
@@ -12,9 +12,12 @@ type MemberAllocation = {
   status: AllocationStatus;
   amount_due: string;
   variable_symbol: string;
+  payment_iban: string | null;
+  payment_account: string | null;
+  payment_bank_code: string | null;
 };
 
-const MemberAllocations: React.FC<{ onCancelled: () => void }> = ({ onCancelled }) => {
+const MemberAllocations: React.FC<{ onCancelled: () => void; onShowPayment: (allocation: MemberAllocation) => void }> = ({ onCancelled, onShowPayment }) => {
   const { t, i18n } = useTranslation();
   const { confirm, dialog } = useConfirm();
   const [allocations, setAllocations] = useState<MemberAllocation[]>([]);
@@ -106,11 +109,18 @@ const MemberAllocations: React.FC<{ onCancelled: () => void }> = ({ onCancelled 
                   <div>{t('adminSeasonDetail.amountDue')}: {formatPrice(allocation.amount_due)}</div>
                   <div>{t('adminSeasonDetail.variableSymbol')}: {allocation.variable_symbol}</div>
                 </div>
-                {(allocation.status === 'pending' || allocation.status === 'confirmed') && (
-                  <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => void cancel(allocation)} disabled={cancelling !== null}>
-                    {cancelling === allocation.id ? t('home.cancellingAllocation') : t('home.cancelAllocation')}
-                  </button>
-                )}
+                <div className="d-flex flex-wrap gap-2">
+                  {allocation.status !== 'cancelled' && (
+                    <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => onShowPayment(allocation)} disabled={cancelling !== null}>
+                      {t('home.paymentDetails')}
+                    </button>
+                  )}
+                  {(allocation.status === 'pending' || allocation.status === 'confirmed') && (
+                    <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => void cancel(allocation)} disabled={cancelling !== null}>
+                      {cancelling === allocation.id ? t('home.cancellingAllocation') : t('home.cancelAllocation')}
+                    </button>
+                  )}
+                </div>
               </div>
             </li>
           ))}

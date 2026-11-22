@@ -3,27 +3,21 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import PageLayout from '../components/PageLayout';
 import { useAuth } from '../context/AuthContext';
-import ContentEditorsSelector from '../components/ContentEditorsSelector';
+import LocationEditDrawer from '../components/LocationEditDrawer';
 import { useConfirm } from '../components/useConfirm';
-import RightDrawer from '../components/RightDrawer';
 import { getEndpoints } from '../services/endpoints/endpoints';
-import { Location, OwnerInput, UserOption, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
-import type { CreateLocationBody } from '../services/api.schemas';
+import { Location, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
 
 const AdminLocations: React.FC = () => {
   const { user } = useAuth();
   const { t } = useTranslation();
   const { confirm, dialog } = useConfirm();
-  const { listLocations, createLocation, updateLocation, deleteLocation } = getEndpoints();
+  const { listLocations, deleteLocation } = getEndpoints();
   const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<Location | null>(null);
-  const [name, setName] = useState('');
-  const [owners, setOwners] = useState<UserOption[]>([]);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
 
   const load = async () => {
     try {
@@ -44,32 +38,7 @@ const AdminLocations: React.FC = () => {
 
   const openDrawer = (location: Location | null) => {
     setEditing(location);
-    setName(location?.name ?? '');
-    setOwners(location?.owners ?? []);
-    setFormError(null);
     setDrawerOpen(true);
-  };
-
-  const save = async () => {
-    try {
-      setSaving(true);
-      setFormError(null);
-      const data: CreateLocationBody & Partial<OwnerInput> = {
-        name,
-        ...(user?.is_content_manager ? { owner_ids: owners.map((owner) => owner.id) } : {}),
-      };
-      if (editing) {
-        await updateLocation(editing.id, data, authRequestOptions());
-      } else {
-        await createLocation(data, authRequestOptions());
-      }
-      setDrawerOpen(false);
-      await load();
-    } catch (err) {
-      setFormError(apiErrorMessage(err, t('adminLocations.saveFailed')));
-    } finally {
-      setSaving(false);
-    }
   };
 
   const remove = async (location: Location) => {
@@ -154,32 +123,13 @@ const AdminLocations: React.FC = () => {
         </div>
       </div>
 
-      <RightDrawer
-        isOpen={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        title={editing ? t('adminLocations.edit') : t('adminLocations.add')}
-        closeText={t('adminUsers.close')}
-        disableClose={saving}
-        ariaLabel={editing ? t('adminLocations.edit') : t('adminLocations.add')}
-        footer={
-          <div className="d-flex justify-content-end gap-2">
-            <button type="button" className="btn btn-outline-secondary" onClick={() => setDrawerOpen(false)} disabled={saving}>
-              {t('adminUsers.cancel')}
-            </button>
-            <button type="button" className="btn btn-dark" onClick={save} disabled={saving || name.trim() === '' || (!!user?.is_content_manager && owners.length === 0)}>
-              {saving ? t('adminUsers.saving') : t('adminUsers.save')}
-            </button>
-          </div>
-        }
-      >
-        {formError && <div className="alert alert-danger">{formError}</div>}
-        <div className="mb-3">
-          <label className="form-label" htmlFor="location-name">{t('adminLocations.name')}</label>
-          <input id="location-name" className="form-control" value={name} onChange={(e) => setName(e.target.value)} />
-        </div>
-        <ContentEditorsSelector value={owners} onChange={setOwners} disabled={saving} readOnly={!user?.is_content_manager} label={t('owners.label')} emptyText={t('owners.none')} />
-        {user?.is_content_manager && <div className="form-text">{t('owners.required')}</div>}
-      </RightDrawer>
+      {drawerOpen && (
+        <LocationEditDrawer
+          location={editing}
+          onClose={() => setDrawerOpen(false)}
+          onSaved={load}
+        />
+      )}
       {dialog}
     </PageLayout>
   );

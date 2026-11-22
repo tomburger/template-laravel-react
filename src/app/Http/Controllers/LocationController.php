@@ -6,6 +6,7 @@ use App\Http\Requests\LocationRequest;
 use App\Models\Location;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Arr;
 
 class LocationController extends Controller
 {
@@ -29,12 +30,15 @@ class LocationController extends Controller
      * @endpoint
      * @authenticated
      * @bodyParam name string required Location name.
+     * @bodyParam payment_account string nullable Czech account number, optionally including a prefix.
+     * @bodyParam payment_bank_code string nullable Four-digit Czech bank code.
+     * @bodyParam payment_iban string nullable Recipient IBAN for QR payments.
      */
     public function store(LocationRequest $request): JsonResponse
     {
         $data = $request->validated();
         $location = DB::transaction(function () use ($data) {
-            $location = Location::create(['name' => $data['name']]);
+            $location = Location::create(Arr::only($data, ['name', 'payment_iban', 'payment_account', 'payment_bank_code']));
             $location->owners()->sync($data['owner_ids']);
 
             return $location;
@@ -50,12 +54,15 @@ class LocationController extends Controller
      * @authenticated
      * @urlParam location integer required The location ID.
      * @bodyParam name string required Location name.
+     * @bodyParam payment_account string nullable Czech account number, optionally including a prefix.
+     * @bodyParam payment_bank_code string nullable Four-digit Czech bank code.
+     * @bodyParam payment_iban string nullable Recipient IBAN for QR payments.
      */
     public function update(LocationRequest $request, Location $location): JsonResponse
     {
         $data = $request->validated();
         DB::transaction(function () use ($location, $data) {
-            $location->update(['name' => $data['name']]);
+            $location->update(Arr::only($data, ['name', 'payment_iban', 'payment_account', 'payment_bank_code']));
             if (isset($data['owner_ids'])) {
                 $location->owners()->sync($data['owner_ids']);
             }

@@ -6,6 +6,8 @@ import { useAuth } from '../context/AuthContext';
 import PageLayout from '../components/PageLayout';
 import DefaultAdminWarning from '../components/DefaultAdminWarning';
 import MemberAllocations from '../components/MemberAllocations';
+import type { MemberAllocation } from '../components/MemberAllocations';
+import MemberPayment from '../components/MemberPayment';
 import MemberSeasons from '../components/MemberSeasons';
 import MemberUnitSelection from '../components/MemberUnitSelection';
 import RightDrawer from '../components/RightDrawer';
@@ -41,6 +43,7 @@ const Home: React.FC = () => {
   const [loadingOwnedItems, setLoadingOwnedItems] = useState(false);
   const [ownedItemsError, setOwnedItemsError] = useState<string | null>(null);
   const [selectedSeason, setSelectedSeason] = useState<{ id: number; name: string } | null>(null);
+  const [paymentAllocation, setPaymentAllocation] = useState<MemberAllocation | null>(null);
   const [seasonsVersion, setSeasonsVersion] = useState(0);
   const { listLocations, listSeasons } = getEndpoints();
 
@@ -65,6 +68,7 @@ const Home: React.FC = () => {
     const controller = new AbortController();
     setProfile(null);
     setSelectedSeason(null);
+    setPaymentAllocation(null);
     void loadProfile(controller.signal);
     return () => controller.abort();
   }, [user?.id]);
@@ -202,10 +206,12 @@ const Home: React.FC = () => {
                       setSeasonsVersion((version) => version + 1);
                     }}
                   />
+                ) : paymentAllocation ? (
+                  <MemberPayment allocation={paymentAllocation} onBack={() => setPaymentAllocation(null)} />
                 ) : (
                   <>
                     <MemberSeasons key={`seasons-${user?.id}-${seasonsVersion}`} onSelectSeason={setSelectedSeason} />
-                    <MemberAllocations key={`allocations-${user?.id}`} onCancelled={() => setSeasonsVersion((version) => version + 1)} />
+                    <MemberAllocations key={`allocations-${user?.id}`} onCancelled={() => setSeasonsVersion((version) => version + 1)} onShowPayment={setPaymentAllocation} />
                   </>
                 )
               )}

@@ -319,6 +319,7 @@ const cs: typeof en = {
     layoutUnavailable: 'Plán lokality není dostupný. Vyberte dostupnou jednotku ze seznamu níže.',
     chooseAvailableUnit: 'Vyberte dostupnou jednotku',
     noAvailableUnits: 'V této lokalitě nejsou žádné dostupné jednotky.',
+    noAvailableSeasonUnits: 'V této sezóně už nejsou žádné dostupné jednotky. Některá přidělení nemusí být potvrzena, proto se prosím vraťte později.',
     noSeasonUnits: 'V této sezóně nejsou zapsané žádné jednotky.',
     unitsLoadFailed: 'Dostupné jednotky se nepodařilo načíst.',
     refreshUnits: 'Obnovit dostupnost',

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\MemberAllocationData;
 use App\Models\Allocation;
 use App\Models\Season;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,18 +25,7 @@ class MemberAllocationController extends Controller
             ->with(['memberSeason.season', 'unitSeason.unit.location'])
             ->orderByDesc('id')
             ->get()
-            ->map(fn (Allocation $allocation) => [
-                'id' => $allocation->id,
-                'season_name' => $allocation->memberSeason->season->name,
-                'location_name' => $allocation->unitSeason->unit->location->name,
-                'payment_iban' => $allocation->unitSeason->unit->location->payment_iban,
-                'payment_account' => $allocation->unitSeason->unit->location->payment_account,
-                'payment_bank_code' => $allocation->unitSeason->unit->location->payment_bank_code,
-                'unit_code' => $allocation->unitSeason->unit->code,
-                'status' => $allocation->status,
-                'amount_due' => $allocation->amount_due,
-                'variable_symbol' => $allocation->variable_symbol,
-            ]);
+            ->map(fn (Allocation $allocation) => MemberAllocationData::fromAllocation($allocation));
 
         return response()->json(['allocations' => $allocations]);
     }

@@ -317,6 +317,7 @@ const en = {
     layoutUnavailable: 'The location layout is unavailable. Select an available unit from the list below.',
     chooseAvailableUnit: 'Choose an available unit',
     noAvailableUnits: 'There are no available units at this location.',
+    noAvailableSeasonUnits: 'There are no units available for this season anymore. Some allocations may not be confirmed, so please come back later.',
     noSeasonUnits: 'There are no units enrolled in this season.',
     unitsLoadFailed: 'Failed to load available units.',
     refreshUnits: 'Refresh availability',

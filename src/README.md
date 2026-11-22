@@ -127,6 +127,8 @@ An enrolled member can select one available unit in an open season and create a
 pending allocation at the applicable rule price. An existing active allocation
 blocks self-service allocation for that season; cancelled allocations do not.
 Season owners may still assign additional units through management.
+After enrollment the member proceeds to unit selection, and after allocation
+to payment details. Both views provide a way back to the overview.
 Members can view payment details for non-cancelled allocations. The payment
 view generates a Czech QR Platba code locally from the location's payment IBAN,
 the amount in CZK and the variable symbol when valid. Location owners and content

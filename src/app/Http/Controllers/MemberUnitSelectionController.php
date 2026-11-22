@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\MemberAllocationData;
 use App\Models\Allocation;
 use App\Models\Location;
 use App\Models\Season;
@@ -63,6 +64,8 @@ class MemberUnitSelectionController extends Controller
      * @authenticated
      * @urlParam season integer required The open season ID.
      * @bodyParam unit_season_id integer required The enrolled unit ID.
+     * @responseField id integer The created allocation ID.
+     * @responseField allocation object The created allocation's payment details.
      */
     public function store(Request $request, Season $season, PricingService $pricing, AllocationService $allocations): JsonResponse
     {
@@ -70,7 +73,7 @@ class MemberUnitSelectionController extends Controller
         $data = $request->validate(['unit_season_id' => ['required', 'integer']]);
 
         try {
-            $allocation = DB::transaction(function () use ($season, $member, $data, $pricing, $allocations) {
+            $result = DB::transaction(function () use ($season, $member, $data, $pricing, $allocations) {
                 $allocations->lockSeason($season->id);
                 $season = Season::findOrFail($season->id);
                 abort_unless($season->status === Season::STATUS_OPEN, 409, 'This season is no longer open.');
@@ -83,19 +86,23 @@ class MemberUnitSelectionController extends Controller
                 $rule = $pricing->resolve($season->id, $unit->category, $enrollment->category);
                 abort_unless($rule, 422, 'No pricing rule matches this unit and member.');
 
-                return Allocation::create([
+                $allocation = Allocation::create([
                     'member_season_id' => $enrollment->id,
                     'unit_season_id' => $unit->id,
                     'status' => Allocation::STATUS_PENDING,
                     'amount_due' => $rule->price,
                     'variable_symbol' => $allocations->nextVariableSymbol(),
                 ]);
+
+                $allocation->load(['memberSeason.season', 'unitSeason.unit.location']);
+
+                return ['id' => $allocation->id, 'allocation' => MemberAllocationData::fromAllocation($allocation)];
             });
         } catch (UniqueConstraintViolationException $exception) {
             report($exception);
             return response()->json(['message' => 'The allocation could not be completed because another allocation was created. Please retry.'], 409);
         }
 
-        return response()->json(['id' => $allocation->id], 201);
+        return response()->json($result, 201);
     }
 }

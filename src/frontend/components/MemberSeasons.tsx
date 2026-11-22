@@ -31,7 +31,7 @@ const MemberSeasons: React.FC<{ onSelectSeason: (season: { id: number; name: str
         const response = await axios.get<{ seasons: MemberSeason[] }>('/api/user/seasons', {
           ...authRequestOptions(), signal: controller.signal,
         });
-        setSeasons(response.data.seasons);
+        if (!controller.signal.aborted) setSeasons(response.data.seasons);
       } catch (err) {
         if (!controller.signal.aborted) setLoadError(apiErrorMessage(err, t('home.seasonsLoadFailed')));
       } finally {
@@ -45,19 +45,17 @@ const MemberSeasons: React.FC<{ onSelectSeason: (season: { id: number; name: str
 
   useEffect(() => () => enrollController.current?.abort(), []);
 
-  const enroll = async (seasonId: number) => {
+  const enroll = async (season: MemberSeason) => {
     const controller = new AbortController();
     enrollController.current = controller;
     try {
-      setEnrolling(seasonId);
+      setEnrolling(season.id);
       setEnrollError(null);
-      await axios.post(`/api/user/seasons/${seasonId}/enrollment`, {}, {
+      await axios.post(`/api/user/seasons/${season.id}/enrollment`, {}, {
         ...authRequestOptions(), signal: controller.signal,
       });
       if (!controller.signal.aborted) {
-        setSeasons((current) => current.map((season) =>
-          season.id === seasonId ? { ...season, enrolled: true } : season
-        ));
+        onSelectSeason(season);
       }
     } catch (err) {
       if (!controller.signal.aborted) setEnrollError(apiErrorMessage(err, t('home.enrollFailed')));
@@ -98,12 +96,12 @@ const MemberSeasons: React.FC<{ onSelectSeason: (season: { id: number; name: str
               </div>
               {season.enrolled ? (
                 !season.has_active_allocation && (
-                  <button type="button" className="btn btn-sm btn-primary" onClick={() => onSelectSeason(season)}>
+                  <button type="button" className="btn btn-sm btn-primary" onClick={() => onSelectSeason(season)} disabled={enrolling !== null}>
                     {t('home.selectUnit')}
                   </button>
                 )
               ) : (
-                <button type="button" className="btn btn-sm btn-primary" onClick={() => void enroll(season.id)} disabled={enrolling !== null}>
+                <button type="button" className="btn btn-sm btn-primary" onClick={() => void enroll(season)} disabled={enrolling !== null}>
                   {enrolling === season.id ? t('home.enrolling') : t('home.enroll')}
                 </button>
               )}

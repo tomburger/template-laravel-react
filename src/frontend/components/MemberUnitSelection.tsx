@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import LocationLayoutViewer, { UnitAvailability } from './LocationLayoutViewer';
+import type { MemberAllocation } from './MemberAllocations';
 import { apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
 
 type SelectionUnit = {
@@ -22,7 +23,7 @@ type SelectionLocation = {
 type Props = {
   season: { id: number; name: string };
   onBack: () => void;
-  onAllocated: () => void;
+  onAllocated: (allocation: MemberAllocation) => void;
 };
 
 const MemberUnitSelection: React.FC<Props> = ({ season, onBack, onAllocated }) => {
@@ -63,14 +64,15 @@ const MemberUnitSelection: React.FC<Props> = ({ season, onBack, onAllocated }) =
   }, [season.id, refresh]);
 
   const location = locations.find((item) => item.id === locationId);
+  const hasAvailableUnits = locations.some((item) => item.units.some((unit) => unit.availability === 'available'));
   const selected = location?.units.find((unit) => unit.id === selectedId && unit.availability === 'available');
   const allocate = async () => {
     if (!selected?.unit_season_id || saving) return;
     try {
       setSaving(true);
       setError(null);
-      await axios.post(`/api/user/seasons/${season.id}/allocations`, { unit_season_id: selected.unit_season_id }, authRequestOptions());
-      onAllocated();
+      const response = await axios.post<{ id: number; allocation: MemberAllocation }>(`/api/user/seasons/${season.id}/allocations`, { unit_season_id: selected.unit_season_id }, authRequestOptions());
+      onAllocated(response.data.allocation);
     } catch (err) {
       setError(apiErrorMessage(err, t('home.allocateFailed')));
     } finally {
@@ -91,6 +93,9 @@ const MemberUnitSelection: React.FC<Props> = ({ season, onBack, onAllocated }) =
         </div>
       )}
       {loading && <div role="status">{t('common.loading')}</div>}
+      {!loading && !error && !hasAvailableUnits && (
+        <div className="alert alert-warning fs-5" role="alert">{t('home.noAvailableSeasonUnits')}</div>
+      )}
       {!loading && !error && locations.length === 0 && <p>{t('home.noSeasonUnits')}</p>}
       {!loading && location && (
         <>
@@ -125,7 +130,7 @@ const MemberUnitSelection: React.FC<Props> = ({ season, onBack, onAllocated }) =
           ) : <div className="alert alert-warning">{t('home.layoutUnavailable')}</div>}
           <fieldset className="mt-3" disabled={saving}>
             <legend className="fs-6">{t('home.chooseAvailableUnit')}</legend>
-            {location.units.filter((unit) => unit.availability === 'available').length === 0 && <p>{t('home.noAvailableUnits')}</p>}
+            {hasAvailableUnits && !location.units.some((unit) => unit.availability === 'available') && <p>{t('home.noAvailableUnits')}</p>}
             {location.units.filter((unit) => unit.availability === 'available').map((unit) => (
               <div key={unit.id} className="form-check">
                 <input className="form-check-input" type="radio" name="selected-unit" id={`selection-unit-${unit.id}`}

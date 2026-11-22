@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Season;
+use App\Models\Allocation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,9 @@ class MemberSeasonController extends Controller
             ->select(['id', 'name', 'start_date', 'end_date'])
             ->where('status', Season::STATUS_OPEN)
             ->withExists(['memberSeasons as enrolled' => fn ($query) => $query->where('member_id', $member->id)])
+            ->withExists(['memberSeasons as has_active_allocation' => fn ($query) => $query
+                ->where('member_id', $member->id)
+                ->whereHas('allocations', fn ($allocations) => $allocations->where('status', '!=', Allocation::STATUS_CANCELLED))])
             ->orderByDesc('start_date')
             ->orderByDesc('id')
             ->get();

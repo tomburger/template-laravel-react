@@ -7,6 +7,7 @@ import PageLayout from '../components/PageLayout';
 import DefaultAdminWarning from '../components/DefaultAdminWarning';
 import MemberAllocations from '../components/MemberAllocations';
 import MemberSeasons from '../components/MemberSeasons';
+import MemberUnitSelection from '../components/MemberUnitSelection';
 import RightDrawer from '../components/RightDrawer';
 import { Location, Season, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
 import { getEndpoints } from '../services/endpoints/endpoints';
@@ -39,6 +40,8 @@ const Home: React.FC = () => {
   const [ownedSeasons, setOwnedSeasons] = useState<Season[]>([]);
   const [loadingOwnedItems, setLoadingOwnedItems] = useState(false);
   const [ownedItemsError, setOwnedItemsError] = useState<string | null>(null);
+  const [selectedSeason, setSelectedSeason] = useState<{ id: number; name: string } | null>(null);
+  const [seasonsVersion, setSeasonsVersion] = useState(0);
   const { listLocations, listSeasons } = getEndpoints();
 
   const loadProfile = async (signal?: AbortSignal) => {
@@ -61,6 +64,7 @@ const Home: React.FC = () => {
   useEffect(() => {
     const controller = new AbortController();
     setProfile(null);
+    setSelectedSeason(null);
     void loadProfile(controller.signal);
     return () => controller.abort();
   }, [user?.id]);
@@ -188,8 +192,23 @@ const Home: React.FC = () => {
                   </button>
                 </div>
               )}
-              {!loadingProfile && !loadError && profile?.member && <MemberSeasons key={`seasons-${user?.id}`} />}
-              {!loadingProfile && !loadError && profile?.member && <MemberAllocations key={`allocations-${user?.id}`} />}
+              {!loadingProfile && !loadError && profile?.member && (
+                selectedSeason ? (
+                  <MemberUnitSelection
+                    season={selectedSeason}
+                    onBack={() => setSelectedSeason(null)}
+                    onAllocated={() => {
+                      setSelectedSeason(null);
+                      setSeasonsVersion((version) => version + 1);
+                    }}
+                  />
+                ) : (
+                  <>
+                    <MemberSeasons key={`seasons-${user?.id}-${seasonsVersion}`} onSelectSeason={setSelectedSeason} />
+                    <MemberAllocations key={`allocations-${user?.id}`} onCancelled={() => setSeasonsVersion((version) => version + 1)} />
+                  </>
+                )
+              )}
             </div>
           </section>
         </div>

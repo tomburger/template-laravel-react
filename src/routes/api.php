@@ -7,6 +7,7 @@ use App\Http\Controllers\LocationLayoutController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MemberAllocationController;
 use App\Http\Controllers\MemberSeasonController;
+use App\Http\Controllers\MemberUnitSelectionController;
 use App\Http\Controllers\AllocationController;
 use App\Http\Controllers\PricingRuleController;
 use App\Http\Controllers\ProfileController;
@@ -47,6 +48,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/user/language', [AuthController::class, 'updateLanguage']);
     Route::get('/user/seasons', [MemberSeasonController::class, 'index']);
     Route::post('/user/seasons/{season}/enrollment', [MemberSeasonController::class, 'store']);
+    Route::get('/user/seasons/{season}/units', [MemberUnitSelectionController::class, 'index']);
+    Route::post('/user/seasons/{season}/allocations', [MemberUnitSelectionController::class, 'store']);
     Route::get('/user/allocations', [MemberAllocationController::class, 'index']);
     Route::post('/user/allocations/{allocation}/cancel', [MemberAllocationController::class, 'cancel']);
 });

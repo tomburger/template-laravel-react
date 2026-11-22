@@ -1,0 +1,152 @@
+import React, { useEffect, useState } from 'react';
+import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import LocationLayoutViewer, { UnitAvailability } from './LocationLayoutViewer';
+import { apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
+
+type SelectionUnit = {
+  id: number;
+  code: string;
+  category: string | null;
+  unit_season_id: number | null;
+  availability: UnitAvailability;
+};
+
+type SelectionLocation = {
+  id: number;
+  name: string;
+  layout: { svg: string | null; image_url: string | null };
+  units: SelectionUnit[];
+};
+
+type Props = {
+  season: { id: number; name: string };
+  onBack: () => void;
+  onAllocated: () => void;
+};
+
+const MemberUnitSelection: React.FC<Props> = ({ season, onBack, onAllocated }) => {
+  const { t } = useTranslation();
+  const [locations, setLocations] = useState<SelectionLocation[]>([]);
+  const [locationId, setLocationId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [imageError, setImageError] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const response = await axios.get<{ locations: SelectionLocation[] }>(`/api/user/seasons/${season.id}/units`, {
+          ...authRequestOptions(), signal: controller.signal,
+        });
+        if (!controller.signal.aborted) {
+          setLocations(response.data.locations);
+          setLocationId((current) => response.data.locations.some((location) => location.id === current)
+            ? current : response.data.locations[0]?.id ?? null);
+          setSelectedId(null);
+          setImageError(false);
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) setError(apiErrorMessage(err, t('home.unitsLoadFailed')));
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+    void load();
+    return () => controller.abort();
+  }, [season.id, refresh]);
+
+  const location = locations.find((item) => item.id === locationId);
+  const selected = location?.units.find((unit) => unit.id === selectedId && unit.availability === 'available');
+  const allocate = async () => {
+    if (!selected?.unit_season_id || saving) return;
+    try {
+      setSaving(true);
+      setError(null);
+      await axios.post(`/api/user/seasons/${season.id}/allocations`, { unit_season_id: selected.unit_season_id }, authRequestOptions());
+      onAllocated();
+    } catch (err) {
+      setError(apiErrorMessage(err, t('home.allocateFailed')));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="mt-4" aria-labelledby="unit-selection-heading">
+      <button type="button" className="btn btn-link p-0 mb-3" onClick={onBack} disabled={saving}>← {t('home.backToOverview')}</button>
+      <h3 id="unit-selection-heading" className="h5">{t('home.selectUnitFor', { season: season.name })}</h3>
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          {error}{' '}
+          <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => setRefresh((value) => value + 1)} disabled={saving}>
+            {t('home.refreshUnits')}
+          </button>
+        </div>
+      )}
+      {loading && <div role="status">{t('common.loading')}</div>}
+      {!loading && !error && locations.length === 0 && <p>{t('home.noSeasonUnits')}</p>}
+      {!loading && location && (
+        <>
+          <label htmlFor="selection-location" className="form-label">{t('home.location')}</label>
+          <select id="selection-location" className="form-select mb-3" value={location.id} disabled={saving} onChange={(event) => {
+            setLocationId(Number(event.target.value));
+            setSelectedId(null);
+            setImageError(false);
+          }}>
+            {locations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+          <div className="d-flex flex-wrap gap-3 mb-2">
+            {(['available', 'occupied', 'not_enrolled'] as const).map((state) => (
+              <span key={state}>
+                <span aria-hidden="true" className={`badge ${state === 'available' ? 'bg-success' : state === 'occupied' ? 'bg-danger' : 'bg-secondary'}`}>■</span>{' '}
+                {t(`home.unitAvailability.${state}`)}
+              </span>
+            ))}
+            <span><span aria-hidden="true" className="badge bg-primary">■</span> {t('home.selectedUnit')}</span>
+          </div>
+          {location.layout.image_url && location.layout.svg && !imageError ? (
+            <LocationLayoutViewer
+              imageUrl={location.layout.image_url}
+              svg={location.layout.svg}
+              units={location.units}
+              selection={{ units: location.units, selectedId, onSelect: (id) => {
+                if (!saving) setSelectedId((current) => current === id ? null : id);
+              } }}
+              onImageError={() => setImageError(true)}
+              onInvalidSvg={() => setImageError(true)}
+            />
+          ) : <div className="alert alert-warning">{t('home.layoutUnavailable')}</div>}
+          <fieldset className="mt-3" disabled={saving}>
+            <legend className="fs-6">{t('home.chooseAvailableUnit')}</legend>
+            {location.units.filter((unit) => unit.availability === 'available').length === 0 && <p>{t('home.noAvailableUnits')}</p>}
+            {location.units.filter((unit) => unit.availability === 'available').map((unit) => (
+              <div key={unit.id} className="form-check">
+                <input className="form-check-input" type="radio" name="selected-unit" id={`selection-unit-${unit.id}`}
+                  checked={selectedId === unit.id}
+                  onClick={() => {
+                    if (selectedId === unit.id) setSelectedId(null);
+                  }}
+                  onChange={() => setSelectedId(unit.id)} />
+                <label className="form-check-label" htmlFor={`selection-unit-${unit.id}`}>
+                  {unit.code}{unit.category ? ` · ${unit.category}` : ''}
+                </label>
+              </div>
+            ))}
+          </fieldset>
+          <button type="button" className="btn btn-primary mt-3" disabled={!selected || saving || Boolean(error)} onClick={() => void allocate()}>
+            {saving ? t('home.allocating') : t('home.allocateUnit')}
+          </button>
+        </>
+      )}
+    </section>
+  );
+};
+
+export default MemberUnitSelection;

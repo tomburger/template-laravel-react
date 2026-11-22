@@ -14,7 +14,7 @@ type MemberAllocation = {
   variable_symbol: string;
 };
 
-const MemberAllocations: React.FC = () => {
+const MemberAllocations: React.FC<{ onCancelled: () => void }> = ({ onCancelled }) => {
   const { t, i18n } = useTranslation();
   const { confirm, dialog } = useConfirm();
   const [allocations, setAllocations] = useState<MemberAllocation[]>([]);
@@ -66,6 +66,7 @@ const MemberAllocations: React.FC = () => {
         setAllocations((current) => current.map((item) =>
           item.id === allocation.id ? { ...item, status: 'cancelled' } : item
         ));
+        onCancelled();
       }
     } catch (err) {
       if (!controller.signal.aborted) setCancelError(apiErrorMessage(err, t('home.cancelAllocationFailed')));

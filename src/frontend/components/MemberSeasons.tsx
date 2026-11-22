@@ -9,9 +9,10 @@ type MemberSeason = {
   start_date: string;
   end_date: string;
   enrolled: boolean;
+  has_active_allocation: boolean;
 };
 
-const MemberSeasons: React.FC = () => {
+const MemberSeasons: React.FC<{ onSelectSeason: (season: { id: number; name: string }) => void }> = ({ onSelectSeason }) => {
   const { t, i18n } = useTranslation();
   const [seasons, setSeasons] = useState<MemberSeason[]>([]);
   const [loading, setLoading] = useState(true);
@@ -89,11 +90,18 @@ const MemberSeasons: React.FC = () => {
           {seasons.map((season) => (
             <li key={season.id} className="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
               <div>
-                <strong>{season.name}</strong>
+                <div className="d-flex flex-wrap align-items-center gap-2">
+                  <strong>{season.name}</strong>
+                  {season.enrolled && <span className="badge bg-success">{t('home.enrolled')}</span>}
+                </div>
                 <div className="text-muted small">{formatDate(season.start_date)} – {formatDate(season.end_date)}</div>
               </div>
               {season.enrolled ? (
-                <span className="badge bg-success">{t('home.enrolled')}</span>
+                !season.has_active_allocation && (
+                  <button type="button" className="btn btn-sm btn-primary" onClick={() => onSelectSeason(season)}>
+                    {t('home.selectUnit')}
+                  </button>
+                )
               ) : (
                 <button type="button" className="btn btn-sm btn-primary" onClick={() => void enroll(season.id)} disabled={enrolling !== null}>
                   {enrolling === season.id ? t('home.enrolling') : t('home.enroll')}

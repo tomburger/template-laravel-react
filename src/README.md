@@ -123,6 +123,10 @@ Members can view their allocations in open or reserved seasons, including
 cancelled allocations. They can cancel their own pending or confirmed
 allocations; cancellation is final and paid allocations cannot be cancelled by
 the member.
+An enrolled member can select one available unit in an open season and create a
+pending allocation at the applicable rule price. An existing active allocation
+blocks self-service allocation for that season; cancelled allocations do not.
+Season owners may still assign additional units through management.
 
 Season owners can adjust an enrolled member's or unit's category for that season
 without changing its general category. The adjusted category is used for new

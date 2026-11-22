@@ -10,11 +10,11 @@ use App\Models\MemberSeason;
 use App\Models\Season;
 use App\Models\UnitSeason;
 use App\Services\PricingService;
+use App\Services\AllocationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class AllocationController extends Controller
 {
@@ -51,7 +51,7 @@ class AllocationController extends Controller
      * @bodyParam member_season_id integer required ID of the member's season enrollment.
      * @bodyParam unit_season_id integer required ID of the unit's season enrollment.
      */
-    public function store(StoreAllocationRequest $request, Season $season, PricingService $pricing): JsonResponse
+    public function store(StoreAllocationRequest $request, Season $season, PricingService $pricing, AllocationService $allocations): JsonResponse
     {
         $memberSeason = MemberSeason::where('season_id', $season->id)->find($request->validated('member_season_id'));
         $unitSeason = UnitSeason::where('season_id', $season->id)->find($request->validated('unit_season_id'));
@@ -65,7 +65,8 @@ class AllocationController extends Controller
             return response()->json(['message' => 'No pricing rule matches this unit and member'], 422);
         }
 
-        $allocation = DB::transaction(function () use ($memberSeason, $unitSeason, $rule) {
+        $allocation = DB::transaction(function () use ($memberSeason, $unitSeason, $rule, $season, $allocations) {
+            $allocations->lockSeason($season->id);
             $taken = Allocation::where('unit_season_id', $unitSeason->id)
                 ->where('status', '!=', Allocation::STATUS_CANCELLED)
                 ->exists();
@@ -78,7 +79,7 @@ class AllocationController extends Controller
                 'unit_season_id' => $unitSeason->id,
                 'status' => Allocation::STATUS_PENDING,
                 'amount_due' => $rule->price,
-                'variable_symbol' => $this->nextVariableSymbol(),
+                'variable_symbol' => $allocations->nextVariableSymbol(),
             ]);
         });
 
@@ -165,13 +166,14 @@ class AllocationController extends Controller
      * @responseField skipped_occupied integer Number whose destination unit was already allocated.
      * @responseField skipped_no_rule integer Number without a matching destination pricing rule.
      */
-    public function copy(Request $request, Season $season, PricingService $pricing): JsonResponse
+    public function copy(Request $request, Season $season, PricingService $pricing, AllocationService $allocations): JsonResponse
     {
         $data = $request->validate([
             'source_season_id' => ['required', 'integer', 'exists:seasons,id', Rule::notIn([$season->id])],
         ]);
 
-        $result = DB::transaction(function () use ($season, $pricing, $data) {
+        $result = DB::transaction(function () use ($season, $pricing, $data, $allocations) {
+            $allocations->lockSeason($season->id);
             $members = $season->memberSeasons()->get()->keyBy('member_id');
             $units = $season->unitSeasons()->get()->keyBy('unit_id');
             $occupied = Allocation::whereHas('unitSeason', fn ($q) => $q->where('season_id', $season->id))
@@ -201,10 +203,7 @@ class AllocationController extends Controller
                     $result['skipped_no_rule']++;
                     continue;
                 }
-                $symbol = $this->nextVariableSymbol();
-                if (strlen($symbol) > 10) {
-                    throw ValidationException::withMessages(['variable_symbol' => 'No variable symbols are available.']);
-                }
+                $symbol = $allocations->nextVariableSymbol();
                 Allocation::create([
                     'member_season_id' => $member->id,
                     'unit_season_id' => $unit->id,
@@ -321,15 +320,6 @@ class AllocationController extends Controller
         $allocation->delete();
 
         return response()->json(['message' => 'Allocation deleted']);
-    }
-
-    // Next free variable symbol above the highest numeric one (symbols can also be set manually);
-    // must be called inside a transaction
-    private function nextVariableSymbol(): string
-    {
-        $highest = Allocation::pluck('variable_symbol')->map(fn ($value) => (int) $value)->max() ?? 0;
-
-        return (string) max($highest + 1, 1000000001);
     }
 
     /**

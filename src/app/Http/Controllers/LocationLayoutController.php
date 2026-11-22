@@ -20,7 +20,7 @@ class LocationLayoutController extends Controller
      */
     public function show(Location $location): JsonResponse
     {
-        return response()->json(['layout' => $this->payload($location)]);
+        return response()->json(['layout' => $this->layoutData($location)]);
     }
 
     /**
@@ -44,7 +44,7 @@ class LocationLayoutController extends Controller
 
         $location->save();
 
-        return response()->json(['layout' => $this->payload($location)]);
+        return response()->json(['layout' => $this->layoutData($location)]);
     }
 
     /**
@@ -61,7 +61,7 @@ class LocationLayoutController extends Controller
         $this->deleteImage($location);
         $location->forceFill(['layout_svg' => null, 'layout_image_path' => null])->save();
 
-        return response()->json(['layout' => $this->payload($location)]);
+        return response()->json(['layout' => $this->layoutData($location)]);
     }
 
     /**
@@ -97,7 +97,7 @@ class LocationLayoutController extends Controller
     /**
      * @return array{svg: string|null, image_url: string|null}
      */
-    private function payload(Location $location): array
+    public function layoutData(Location $location): array
     {
         $imageUrl = $location->layout_image_path
             ? "/api/locations/{$location->id}/layout/image?v=".md5($location->layout_image_path)

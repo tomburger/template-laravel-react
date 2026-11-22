@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
-import { AllocationStatus, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
+import { AllocationStatus, SeasonStatus, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
 import { useConfirm } from './useConfirm';
 
 export type MemberAllocation = {
   id: number;
   season_name: string;
+  season_status: SeasonStatus;
   location_name: string;
   unit_code: string;
   status: AllocationStatus;
@@ -26,6 +27,7 @@ const MemberAllocations: React.FC<{ onCancelled: () => void; onShowPayment: (all
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<number | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const [includeHistory, setIncludeHistory] = useState(false);
   const cancelController = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -35,7 +37,7 @@ const MemberAllocations: React.FC<{ onCancelled: () => void; onShowPayment: (all
         setLoading(true);
         setLoadError(null);
         const response = await axios.get<{ allocations: MemberAllocation[] }>('/api/user/allocations', {
-          ...authRequestOptions(), signal: controller.signal,
+          ...authRequestOptions(), params: includeHistory ? { include_history: 1 } : {}, signal: controller.signal,
         });
         if (!controller.signal.aborted) setAllocations(response.data.allocations);
       } catch (err) {
@@ -47,7 +49,7 @@ const MemberAllocations: React.FC<{ onCancelled: () => void; onShowPayment: (all
 
     void load();
     return () => controller.abort();
-  }, [refresh]);
+  }, [refresh, includeHistory]);
 
   useEffect(() => () => cancelController.current?.abort(), []);
 
@@ -66,9 +68,9 @@ const MemberAllocations: React.FC<{ onCancelled: () => void; onShowPayment: (all
         ...authRequestOptions(), signal: controller.signal,
       });
       if (!controller.signal.aborted) {
-        setAllocations((current) => current.map((item) =>
-          item.id === allocation.id ? { ...item, status: 'cancelled' } : item
-        ));
+        setAllocations((current) => includeHistory
+          ? current.map((item) => item.id === allocation.id ? { ...item, status: 'cancelled' } : item)
+          : current.filter((item) => item.id !== allocation.id));
         onCancelled();
       }
     } catch (err) {
@@ -87,7 +89,14 @@ const MemberAllocations: React.FC<{ onCancelled: () => void; onShowPayment: (all
 
   return (
     <section className="mt-4" aria-labelledby="home-allocations-heading">
-      <h3 id="home-allocations-heading" className="h5">{t('home.allocations')}</h3>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h3 id="home-allocations-heading" className="h5 mb-0">{t('home.allocations')}</h3>
+        <div className="form-check mb-0 small text-body-secondary">
+          <input id="show-allocation-history" className="form-check-input" type="checkbox" checked={includeHistory} disabled={cancelling !== null}
+            onChange={(event) => setIncludeHistory(event.target.checked)} />
+          <label className="form-check-label" htmlFor="show-allocation-history">{t('home.showAllocationHistory')}</label>
+        </div>
+      </div>
       {(loadError || cancelError) && (
         <div className="alert alert-danger" role="alert">
           {loadError || cancelError}{' '}
@@ -97,7 +106,7 @@ const MemberAllocations: React.FC<{ onCancelled: () => void; onShowPayment: (all
         </div>
       )}
       {loading && <div role="status">{t('common.loading')}</div>}
-      {!loading && !loadError && allocations.length === 0 && <p className="text-muted mb-0">{t('home.noAllocations')}</p>}
+      {!loading && !loadError && allocations.length === 0 && <p className="text-muted mb-0">{t(includeHistory ? 'home.noAllocationHistory' : 'home.noAllocations')}</p>}
       {!loading && !loadError && allocations.length > 0 && (
         <ul className="list-group">
           {allocations.map((allocation) => (
@@ -105,17 +114,18 @@ const MemberAllocations: React.FC<{ onCancelled: () => void; onShowPayment: (all
               <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
                 <div>
                   <strong>{allocation.season_name} · {allocation.location_name} · {allocation.unit_code}</strong>
+                  {allocation.season_status === 'closed' && <span className="badge bg-secondary ms-2">{t('adminSeasons.statuses.closed')}</span>}
                   <div>{t('adminSeasonDetail.status')}: {t(`adminSeasonDetail.statuses.${allocation.status}`)}</div>
                   <div>{t('adminSeasonDetail.amountDue')}: {formatPrice(allocation.amount_due)}</div>
                   <div>{t('adminSeasonDetail.variableSymbol')}: {allocation.variable_symbol}</div>
                 </div>
                 <div className="d-flex flex-wrap gap-2">
-                  {allocation.status !== 'cancelled' && (
+                  {allocation.season_status !== 'closed' && allocation.status !== 'cancelled' && (
                     <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => onShowPayment(allocation)} disabled={cancelling !== null}>
                       {t('home.paymentDetails')}
                     </button>
                   )}
-                  {(allocation.status === 'pending' || allocation.status === 'confirmed') && (
+                  {allocation.season_status !== 'closed' && (allocation.status === 'pending' || allocation.status === 'confirmed') && (
                     <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => void cancel(allocation)} disabled={cancelling !== null}>
                       {cancelling === allocation.id ? t('home.cancellingAllocation') : t('home.cancelAllocation')}
                     </button>

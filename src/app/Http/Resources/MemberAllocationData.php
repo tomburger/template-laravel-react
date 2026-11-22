@@ -13,6 +13,7 @@ class MemberAllocationData
         return [
             'id' => $allocation->id,
             'season_name' => $allocation->memberSeason->season->name,
+            'season_status' => $allocation->memberSeason->season->status,
             'location_name' => $location->name,
             'payment_iban' => $location->payment_iban,
             'payment_account' => $location->payment_account,

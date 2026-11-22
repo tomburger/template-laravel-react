@@ -119,10 +119,11 @@ Members can view open seasons and enroll themselves from the home page.
 Self-enrollment snapshots the member's current category; an existing enrollment
 is retained without changing its category. Other members' enrollments are not
 exposed through the self-service API.
-Members can view their allocations in open or reserved seasons, including
-cancelled allocations. They can cancel their own pending or confirmed
-allocations; cancellation is final and paid allocations cannot be cancelled by
-the member.
+Members see their non-cancelled allocations in open or reserved seasons by
+default. They can also show cancelled allocations and read-only allocations in
+closed seasons. They can cancel their own pending or confirmed allocations in
+open or reserved seasons; cancellation is final and paid allocations cannot be
+cancelled by the member.
 An enrolled member can select one available unit in an open season and create a
 pending allocation at the applicable rule price. An existing active allocation
 blocks self-service allocation for that season; cancelled allocations do not.
@@ -135,7 +136,7 @@ Codes are unique within seasons and within locations. Existing seasons and
 locations need codes set in their editors before new allocations can be made;
 existing symbols remain unchanged when codes change. The sequence avoids
 symbols already in use and does not reuse generated sequence numbers.
-Members can view payment details for non-cancelled allocations. The payment
+Members can view payment details for non-cancelled allocations in open or reserved seasons. The payment
 view generates a Czech QR Platba code locally from the location's payment IBAN,
 the amount in CZK and the variable symbol when valid. Location owners and content
 managers can set or clear a Czech account number (including its optional prefix),

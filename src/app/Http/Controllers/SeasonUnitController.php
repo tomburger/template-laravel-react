@@ -17,7 +17,7 @@ class SeasonUnitController extends Controller
      * @endpoint
      * @authenticated
      * @urlParam season integer required The season ID.
-     * @responseField enrollments object[] Enrollments with the unit's code, location name, season category and current unit category.
+     * @responseField enrollments object[] Enrollments with the unit's code, location ID and name, season category and current unit category.
      */
     public function index(Season $season): JsonResponse
     {
@@ -132,6 +132,7 @@ class SeasonUnitController extends Controller
             'id' => $item->id,
             'season_id' => $item->season_id,
             'unit_id' => $item->unit_id,
+            'location_id' => $item->unit->location_id,
             'code' => $item->unit->code,
             'location_name' => $item->unit->location->name,
             'category' => $item->category,

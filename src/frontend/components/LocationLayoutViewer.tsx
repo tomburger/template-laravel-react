@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Unit } from '../services/apiHelpers';
 
-type ViewerUnit = Pick<Unit, 'id' | 'code' | 'category'>;
+type ViewerUnit = Pick<Unit, 'id' | 'code' | 'category'> & { tooltip?: string };
 export type UnitAvailability = 'not_enrolled' | 'occupied' | 'available';
 type SelectableUnit = ViewerUnit & { availability: UnitAvailability };
 
@@ -9,6 +9,8 @@ interface Props {
   imageUrl: string;
   svg: string;
   units?: ViewerUnit[];
+  availability?: SelectableUnit[];
+  onUnitClick?: (id: number) => void;
   onImageSize?: (size: { width: number; height: number }) => void;
   selection?: {
     units: SelectableUnit[];
@@ -28,7 +30,7 @@ const UNIT_ID = /^unit-(\d+)$/;
 // Parses the user's SVG and returns safe markup for inline rendering, or null if it is invalid.
 // Inline rendering is needed for hover; it means scripts, handlers, <style> (which would leak
 // into the page) and external references have to be removed.
-const sanitizeSvg = (source: string, size: { width: number; height: number } | null, selection?: Props['selection']): string | null => {
+const sanitizeSvg = (source: string, size: { width: number; height: number } | null, selection?: Props['selection'], availability?: Props['availability'], clickable?: boolean): string | null => {
   if (source.trim() === '') return null;
   const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
   const root = doc.documentElement;
@@ -54,17 +56,24 @@ const sanitizeSvg = (source: string, size: { width: number; height: number } | n
   root.setAttribute('width', '100%');
   root.setAttribute('height', '100%');
 
-  if (selection) {
+  const coloredUnits = selection?.units ?? availability;
+  if (coloredUnits) {
     const colors: Record<UnitAvailability, string> = { not_enrolled: '#6c757d', occupied: '#dc3545', available: '#198754' };
     root.querySelectorAll('[id^="unit-"]').forEach((node) => {
       const match = node.id.match(UNIT_ID);
-      const unit = match ? selection.units.find((item) => item.id === Number(match[1])) : undefined;
+      const unit = match ? coloredUnits.find((item) => item.id === Number(match[1])) : undefined;
       if (!unit) return;
-      const color = selection.selectedId === unit.id ? '#0d6efd' : colors[unit.availability];
+      const color = selection?.selectedId === unit.id ? '#0d6efd' : colors[unit.availability];
       [node, ...Array.from(node.querySelectorAll('path, polygon, polyline, rect, circle, ellipse, line'))].forEach((shape) => {
         shape.setAttribute('style', `fill:${color};fill-opacity:0.5;stroke:${color};stroke-width:3`);
       });
-      if (unit.availability === 'available') node.setAttribute('cursor', 'pointer');
+      if (selection && unit.availability === 'available') node.setAttribute('cursor', 'pointer');
+      if (clickable && unit.availability !== 'not_enrolled') {
+        node.setAttribute('cursor', 'pointer');
+        node.setAttribute('tabindex', '0');
+        node.setAttribute('role', 'button');
+        node.setAttribute('aria-label', [unit.code, unit.category, unit.tooltip].filter(Boolean).join(' · '));
+      }
     });
   }
 
@@ -78,9 +87,9 @@ const sanitizeSvg = (source: string, size: { width: number; height: number } | n
 
 // Shows an image with an SVG laid over it; the box takes the image's aspect ratio.
 // Hovering an element with id "unit-<unitId>" shows that unit's code and category.
-const LocationLayoutViewer: React.FC<Props> = ({ imageUrl, svg, units = [], onImageSize, selection, onImageError, onInvalidSvg }) => {
+const LocationLayoutViewer: React.FC<Props> = ({ imageUrl, svg, units = [], availability, onUnitClick, onImageSize, selection, onImageError, onInvalidSvg }) => {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const [hover, setHover] = useState<{ unit: ViewerUnit; x: number; y: number } | null>(null);
+  const [hover, setHover] = useState<{ unit: ViewerUnit; x: number; y: number; width: number; height: number } | null>(null);
 
   const handleLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const next = { width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight };
@@ -88,7 +97,7 @@ const LocationLayoutViewer: React.FC<Props> = ({ imageUrl, svg, units = [], onIm
     onImageSize?.(next);
   };
 
-  const markup = useMemo(() => sanitizeSvg(svg, size, selection), [svg, size, selection]);
+  const markup = useMemo(() => sanitizeSvg(svg, size, selection, availability, Boolean(onUnitClick)), [svg, size, selection, availability, onUnitClick]);
 
   useEffect(() => {
     if (!markup) onInvalidSvg?.();
@@ -102,14 +111,18 @@ const LocationLayoutViewer: React.FC<Props> = ({ imageUrl, svg, units = [], onIm
       return;
     }
     const box = e.currentTarget.getBoundingClientRect();
-    setHover({ unit, x: e.clientX - box.left, y: e.clientY - box.top });
+    setHover({ unit, x: e.clientX - box.left, y: e.clientY - box.top, width: box.width, height: box.height });
   };
 
-  const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!selection) return;
-    const match = (e.target as Element).closest?.('[id^="unit-"]')?.id.match(UNIT_ID);
-    const unit = match ? selection.units.find((item) => item.id === Number(match[1])) : undefined;
-    if (unit?.availability === 'available') selection.onSelect(unit.id);
+  const activateUnit = (target: EventTarget) => {
+    const match = (target as Element).closest?.('[id^="unit-"]')?.id.match(UNIT_ID);
+    if (!match) return;
+    const id = Number(match[1]);
+    if (selection?.units.some((unit) => unit.id === id && unit.availability === 'available')) {
+      selection.onSelect(id);
+    } else if (onUnitClick && availability?.some((unit) => unit.id === id && unit.availability !== 'not_enrolled')) {
+      onUnitClick(id);
+    }
   };
 
   return (
@@ -118,7 +131,13 @@ const LocationLayoutViewer: React.FC<Props> = ({ imageUrl, svg, units = [], onIm
       style={{ aspectRatio: size ? `${size.width} / ${size.height}` : undefined }}
       onMouseMove={handleMouseMove}
       onMouseLeave={() => setHover(null)}
-      onClick={handleClick}
+      onClick={(event) => activateUnit(event.target)}
+      onKeyDown={(event) => {
+        if (onUnitClick && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          activateUnit(event.target);
+        }
+      }}
     >
       <img src={imageUrl} alt="" onLoad={handleLoad} onError={onImageError} className="w-100 h-100 d-block" />
       {markup && (
@@ -127,10 +146,11 @@ const LocationLayoutViewer: React.FC<Props> = ({ imageUrl, svg, units = [], onIm
       {hover && (
         <div
           className="position-absolute bg-dark text-white small rounded px-2 py-1 shadow"
-          style={{ left: hover.x + 12, top: hover.y + 12, pointerEvents: 'none', whiteSpace: 'nowrap', zIndex: 1 }}
+          style={{ ...(hover.x > hover.width / 2 ? { right: hover.width - hover.x + 12 } : { left: hover.x + 12 }), ...(hover.y > hover.height / 2 ? { bottom: hover.height - hover.y + 12 } : { top: hover.y + 12 }), maxWidth: Math.max(1, Math.min(hover.width * 0.8, (hover.x > hover.width / 2 ? hover.x : hover.width - hover.x) - 16)), pointerEvents: 'none', whiteSpace: 'pre-line', zIndex: 1 }}
         >
           <strong>{hover.unit.code}</strong>
           {hover.unit.category && <span> · {hover.unit.category}</span>}
+          {hover.unit.tooltip && <div>{hover.unit.tooltip}</div>}
         </div>
       )}
     </div>

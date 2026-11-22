@@ -62,6 +62,7 @@ export type UnitEnrollment = {
   id: number;
   season_id: number;
   unit_id: number;
+  location_id: number;
   code: string;
   location_name: string;
   category: string | null;

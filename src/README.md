@@ -128,6 +128,10 @@ An enrolled member can select one available unit in an open season and create a
 pending allocation at the applicable rule price. An existing active allocation
 blocks self-service allocation for that season; cancelled allocations do not.
 Season owners may still assign additional units through management.
+The season dashboard's allocation layout shows each enrolled location's units,
+their availability, active assignees and cancellation counts. Cancelled
+allocations do not make a unit unavailable. Season owners can select an enrolled
+unit to create an allocation or edit its active allocation.
 After enrollment the member proceeds to unit selection, and after allocation
 to payment details. Both views provide a way back to the overview.
 New allocations use a ten-digit variable symbol: `1`, the season's two-digit

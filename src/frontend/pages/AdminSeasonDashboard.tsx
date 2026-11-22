@@ -8,6 +8,10 @@ import { getEndpoints } from '../services/endpoints/endpoints';
 import { Allocation, MemberEnrollment, UnitEnrollment, SEASON_STATUSES, Season, SeasonStatus, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
 import AllocationSummary from './seasonDetail/AllocationSummary';
 import AllocationBulkActions from './seasonDetail/AllocationBulkActions';
+import SeasonAllocationLayout from './seasonDetail/SeasonAllocationLayout';
+import AllocationCreateDrawer, { AllocationTarget } from './seasonDetail/AllocationCreateDrawer';
+import AllocationEditDrawer from './seasonDetail/AllocationEditDrawer';
+import { useConfirm } from '../components/useConfirm';
 
 interface EnrollmentSummaryProps {
   headingId: string;
@@ -91,6 +95,7 @@ const EnrollmentSummary: React.FC<EnrollmentSummaryProps> = ({
 const AdminSeasonDashboard: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
+  const { confirm, dialog } = useConfirm();
   const seasonId = Number(useParams().seasonId);
   const [season, setSeason] = useState<Season | null>(null);
   const [seasons, setSeasons] = useState<Season[]>([]);
@@ -110,6 +115,9 @@ const AdminSeasonDashboard: React.FC = () => {
   const [allocationsLoading, setAllocationsLoading] = useState(false);
   const [allocationsError, setAllocationsError] = useState<string | null>(null);
   const [allocationsReload, setAllocationsReload] = useState(0);
+  const [allocationTarget, setAllocationTarget] = useState<AllocationTarget | null>(null);
+  const [editingAllocation, setEditingAllocation] = useState<Allocation | null>(null);
+  const [allocationCreated, setAllocationCreated] = useState(false);
   const statusRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -366,12 +374,51 @@ const AdminSeasonDashboard: React.FC = () => {
                     }}
                   />
                 )}
+                {members && units && allocations && <SeasonAllocationLayout units={units} allocations={allocations} onUnitClick={(unitId) => {
+                  const unit = units.find((item) => item.unit_id === unitId);
+                  if (!unit) return;
+                  const active = allocations.find((item) => item.unit_season_id === unit.id && item.status !== 'cancelled');
+                  if (active) {
+                    setAllocationCreated(false);
+                    setEditingAllocation(active);
+                  } else {
+                    setAllocationTarget({ kind: 'unit', id: unit.id });
+                  }
+                }} />}
               </div>
             </section>
             </>
           )}
         </div>
       </div>
+      <AllocationCreateDrawer
+        seasonId={seasonId}
+        target={allocationTarget}
+        members={members ?? []}
+        units={units ?? []}
+        allocations={allocations ?? []}
+        onClose={() => setAllocationTarget(null)}
+        onCreated={(allocation) => {
+          setAllocations((current) => current ? [allocation, ...current] : current);
+          setAllocationTarget(null);
+          setAllocationCreated(true);
+          setEditingAllocation(allocation);
+        }}
+      />
+      <AllocationEditDrawer
+        allocation={editingAllocation}
+        newlyCreated={allocationCreated}
+        onClose={() => setEditingAllocation(null)}
+        onSaved={() => {
+          setEditingAllocation(null);
+          setAllocationsReload((value) => value + 1);
+        }}
+        onConfirmDelete={(name) => confirm({
+          message: t('adminSeasonDetail.confirmDeleteAllocation', { name }),
+          confirmText: t('common.delete'),
+        })}
+      />
+      {dialog}
     </PageLayout>
   );
 };

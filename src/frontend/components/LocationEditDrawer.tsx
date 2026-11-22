@@ -21,6 +21,7 @@ const LocationEditDrawer: React.FC<Props> = ({ location, onClose, onSaved }) => 
   const { t } = useTranslation();
   const { createLocation, updateLocation } = getEndpoints();
   const [name, setName] = useState(location?.name ?? '');
+  const [variableSymbolCode, setVariableSymbolCode] = useState(location?.variable_symbol_code ?? '');
   const [paymentAccount, setPaymentAccount] = useState(location?.payment_account ?? '');
   const [paymentBankCode, setPaymentBankCode] = useState(location?.payment_bank_code ?? '');
   const [paymentIban, setPaymentIban] = useState(location?.payment_iban ?? '');
@@ -68,8 +69,9 @@ const LocationEditDrawer: React.FC<Props> = ({ location, onClose, onSaved }) => 
     try {
       setSaving(true);
       setFormError(null);
-      const data: CreateLocationBody & Partial<OwnerInput> & { payment_account: string | null; payment_bank_code: string | null; payment_iban: string | null } = {
+      const data: CreateLocationBody & Partial<OwnerInput> & { variable_symbol_code: string | null; payment_account: string | null; payment_bank_code: string | null; payment_iban: string | null } = {
         name,
+        variable_symbol_code: variableSymbolCode || null,
         payment_account: account || null,
         payment_bank_code: bankCode || null,
         payment_iban: iban || null,
@@ -82,7 +84,9 @@ const LocationEditDrawer: React.FC<Props> = ({ location, onClose, onSaved }) => 
       await onSaved(response.data.location);
     } catch (err) {
       const errors = axios.isAxiosError(err) ? err.response?.data?.errors : null;
-      setFormError(errors?.payment_account
+      setFormError(errors?.variable_symbol_code
+        ? t('adminLocations.codeTaken')
+        : errors?.payment_account
         ? t('adminLocations.invalidAccount')
         : errors?.payment_bank_code
           ? t('adminLocations.invalidBankCode')
@@ -108,7 +112,7 @@ const LocationEditDrawer: React.FC<Props> = ({ location, onClose, onSaved }) => 
           <button type="button" className="btn btn-outline-secondary" onClick={onClose} disabled={saving}>
             {t('adminUsers.cancel')}
           </button>
-          <button type="button" className="btn btn-dark" onClick={save} disabled={saving || name.trim() === '' || (!!user?.is_content_manager && owners.length === 0)}>
+          <button type="button" className="btn btn-dark" onClick={save} disabled={saving || name.trim() === '' || !(/^[0-9]{2}$/.test(variableSymbolCode) || (!!location && variableSymbolCode === '')) || (!!user?.is_content_manager && owners.length === 0)}>
             {saving ? t('adminUsers.saving') : t('adminUsers.save')}
           </button>
         </div>
@@ -118,6 +122,11 @@ const LocationEditDrawer: React.FC<Props> = ({ location, onClose, onSaved }) => 
       <div className="mb-3">
         <label className="form-label" htmlFor="location-name">{t('adminLocations.name')}</label>
         <input id="location-name" className="form-control" value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div className="mb-3">
+        <label className="form-label" htmlFor="location-variable-symbol-code">{t('adminLocations.variableSymbolCode')}</label>
+        <input id="location-variable-symbol-code" className="form-control" value={variableSymbolCode} onChange={(e) => setVariableSymbolCode(e.target.value)} inputMode="numeric" maxLength={2} aria-describedby="location-code-help" />
+        <div id="location-code-help" className="form-text">{t('adminLocations.codeHelp')}</div>
       </div>
       <div className="mb-3">
         <label className="form-label" htmlFor="location-payment-account">{t('adminLocations.paymentAccount')}</label>

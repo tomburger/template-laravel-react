@@ -82,6 +82,7 @@ const AdminLocations: React.FC = () => {
                 <thead className="table-light">
                   <tr>
                     <th>{t('adminLocations.name')}</th>
+                    <th>{t('adminLocations.variableSymbolCode')}</th>
                     <th>{t('adminLocations.units')}</th>
                     <th>{t('owners.label')}</th>
                     <th className="text-end">{t('adminUsers.columns.actions')}</th>
@@ -90,12 +91,13 @@ const AdminLocations: React.FC = () => {
                 <tbody>
                   {locations.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="text-center text-muted py-4">{t('adminLocations.empty')}</td>
+                      <td colSpan={5} className="text-center text-muted py-4">{t('adminLocations.empty')}</td>
                     </tr>
                   )}
                   {locations.map((location) => (
                     <tr key={location.id}>
                       <td>{location.name}</td>
+                      <td>{location.variable_symbol_code ?? '—'}</td>
                       <td>{location.units_count}</td>
                       <td>{location.owners.length ? location.owners.map((owner) => owner.name).join(', ') : t('owners.none')}</td>
                       <td className="text-end">

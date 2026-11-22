@@ -79,7 +79,7 @@ class AllocationController extends Controller
                 'unit_season_id' => $unitSeason->id,
                 'status' => Allocation::STATUS_PENDING,
                 'amount_due' => $rule->price,
-                'variable_symbol' => $allocations->nextVariableSymbol(),
+                'variable_symbol' => $allocations->nextVariableSymbol($season, $unitSeason->unit->location),
             ]);
         });
 
@@ -203,7 +203,7 @@ class AllocationController extends Controller
                     $result['skipped_no_rule']++;
                     continue;
                 }
-                $symbol = $allocations->nextVariableSymbol();
+                $symbol = $allocations->nextVariableSymbol($season, $unit->unit->location);
                 Allocation::create([
                     'member_season_id' => $member->id,
                     'unit_season_id' => $unit->id,

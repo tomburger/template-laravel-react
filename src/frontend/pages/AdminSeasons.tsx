@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import axios from 'axios';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import PageLayout from '../components/PageLayout';
@@ -10,8 +11,8 @@ import { getEndpoints } from '../services/endpoints/endpoints';
 import { SEASON_STATUSES, OwnerInput, Season, SeasonStatus, UserOption, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
 import type { CreateSeasonBody } from '../services/api.schemas';
 
-const emptyForm: { name: string; start_date: string; end_date: string; status: SeasonStatus; copy_from_season_id: string } = {
-  name: '', start_date: '', end_date: '', status: 'preparation', copy_from_season_id: '',
+const emptyForm: { name: string; variable_symbol_code: string; start_date: string; end_date: string; status: SeasonStatus; copy_from_season_id: string } = {
+  name: '', variable_symbol_code: '', start_date: '', end_date: '', status: 'preparation', copy_from_season_id: '',
 };
 
 const AdminSeasons: React.FC = () => {
@@ -54,7 +55,7 @@ const AdminSeasons: React.FC = () => {
     setEditing(season);
     setForm(
       season
-        ? { name: season.name, start_date: season.start_date, end_date: season.end_date, status: season.status, copy_from_season_id: '' }
+        ? { name: season.name, variable_symbol_code: season.variable_symbol_code ?? '', start_date: season.start_date, end_date: season.end_date, status: season.status, copy_from_season_id: '' }
         : emptyForm
     );
     setOwners(season?.owners ?? []);
@@ -63,8 +64,8 @@ const AdminSeasons: React.FC = () => {
   };
 
   const save = async () => {
-    const data: CreateSeasonBody & Partial<OwnerInput> = {
-      name: form.name.trim(), start_date: form.start_date, end_date: form.end_date, status: form.status,
+    const data: CreateSeasonBody & Partial<OwnerInput> & { variable_symbol_code: string | null } = {
+      name: form.name.trim(), variable_symbol_code: form.variable_symbol_code || null, start_date: form.start_date, end_date: form.end_date, status: form.status,
       ...(user?.is_content_manager ? { owner_ids: owners.map((owner) => owner.id) } : {}),
     };
     try {
@@ -88,7 +89,9 @@ const AdminSeasons: React.FC = () => {
       setDrawerOpen(false);
       await load();
     } catch (err) {
-      setFormError(apiErrorMessage(err, t('adminSeasons.saveFailed')));
+      setFormError(axios.isAxiosError(err) && err.response?.data?.errors?.variable_symbol_code
+        ? t('adminSeasons.codeTaken')
+        : apiErrorMessage(err, t('adminSeasons.saveFailed')));
     } finally {
       setSaving(false);
     }
@@ -105,7 +108,8 @@ const AdminSeasons: React.FC = () => {
     }
   };
 
-  const canSave = form.name.trim() !== '' && form.start_date !== '' && form.end_date !== '' && (!user?.is_content_manager || owners.length > 0);
+  const validCode = /^[0-9]{2}$/.test(form.variable_symbol_code) || (!!editing && form.variable_symbol_code === '');
+  const canSave = form.name.trim() !== '' && validCode && form.start_date !== '' && form.end_date !== '' && (!user?.is_content_manager || owners.length > 0);
   const filteredSeasons = seasons.filter((season) => statusFilter === 'all' || season.status === statusFilter);
 
   return (
@@ -159,6 +163,7 @@ const AdminSeasons: React.FC = () => {
                 <thead className="table-light">
                   <tr>
                     <th>{t('adminSeasons.name')}</th>
+                    <th>{t('adminSeasons.variableSymbolCode')}</th>
                     <th>{t('adminSeasons.startDate')}</th>
                     <th>{t('adminSeasons.endDate')}</th>
                     <th>{t('adminSeasons.status')}</th>
@@ -169,7 +174,7 @@ const AdminSeasons: React.FC = () => {
                 <tbody>
                   {filteredSeasons.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="text-center text-muted py-4">
+                      <td colSpan={7} className="text-center text-muted py-4">
                         {t(seasons.length === 0 ? 'adminSeasons.empty' : 'adminSeasons.noMatch')}
                       </td>
                     </tr>
@@ -177,6 +182,7 @@ const AdminSeasons: React.FC = () => {
                   {filteredSeasons.map((season) => (
                     <tr key={season.id}>
                       <td>{season.name}</td>
+                      <td>{season.variable_symbol_code ?? '—'}</td>
                       <td>{formatDate(season.start_date)}</td>
                       <td>{formatDate(season.end_date)}</td>
                       <td>{t(`adminSeasons.statuses.${season.status}`)}</td>
@@ -225,6 +231,11 @@ const AdminSeasons: React.FC = () => {
         <div className="mb-3">
           <label className="form-label" htmlFor="season-name">{t('adminSeasons.name')}</label>
           <input id="season-name" className="form-control" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        </div>
+        <div className="mb-3">
+          <label className="form-label" htmlFor="season-variable-symbol-code">{t('adminSeasons.variableSymbolCode')}</label>
+          <input id="season-variable-symbol-code" className="form-control" value={form.variable_symbol_code} onChange={(e) => setForm({ ...form, variable_symbol_code: e.target.value })} inputMode="numeric" maxLength={2} aria-describedby="season-code-help" />
+          <div id="season-code-help" className="form-text">{t('adminSeasons.codeHelp')}</div>
         </div>
         <div className="mb-3">
           <label className="form-label" htmlFor="season-start">{t('adminSeasons.startDate')}</label>

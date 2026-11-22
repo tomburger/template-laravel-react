@@ -35,6 +35,7 @@ class SeasonController extends Controller
      * @endpoint
      * @authenticated
      * @bodyParam name string required Season name.
+     * @bodyParam variable_symbol_code string required Unique two-digit season code.
      * @bodyParam start_date string required Start date (Y-m-d).
      * @bodyParam end_date string required End date (Y-m-d), not before the start date.
      * @bodyParam status string Status: preparation, reserved, open or closed. Defaults to preparation. Example: preparation
@@ -82,6 +83,7 @@ class SeasonController extends Controller
      * @authenticated
      * @urlParam season integer required The season ID.
      * @bodyParam name string required Season name.
+     * @bodyParam variable_symbol_code string nullable Unique two-digit season code.
      * @bodyParam start_date string required Start date (Y-m-d).
      * @bodyParam end_date string required End date (Y-m-d), not before the start date.
      * @bodyParam status string Status: preparation, reserved, open or closed. If omitted, the current status is retained. Example: open

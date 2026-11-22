@@ -129,6 +129,12 @@ blocks self-service allocation for that season; cancelled allocations do not.
 Season owners may still assign additional units through management.
 After enrollment the member proceeds to unit selection, and after allocation
 to payment details. Both views provide a way back to the overview.
+New allocations use a ten-digit variable symbol: `1`, the season's two-digit
+code, the location's two-digit code, and a five-digit sequence per code pair.
+Codes are unique within seasons and within locations. Existing seasons and
+locations need codes set in their editors before new allocations can be made;
+existing symbols remain unchanged when codes change. The sequence avoids
+symbols already in use and does not reuse generated sequence numbers.
 Members can view payment details for non-cancelled allocations. The payment
 view generates a Czech QR Platba code locally from the location's payment IBAN,
 the amount in CZK and the variable symbol when valid. Location owners and content

@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Services\CzechBankAccount;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class LocationRequest extends FormRequest
 {
@@ -30,6 +31,7 @@ class LocationRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255',
+            'variable_symbol_code' => [$this->isMethod('post') ? 'required' : 'nullable', 'string', 'regex:/^[0-9]{2}$/D', Rule::unique('locations', 'variable_symbol_code')->ignore($this->route('location'))],
             'payment_iban' => 'nullable|string|max:34',
             'payment_account' => ['bail', 'present_with:payment_bank_code', 'required_with:payment_bank_code', 'nullable', 'string', function (string $attribute, string $value, Closure $fail) {
                 if (!CzechBankAccount::isValid($value)) {

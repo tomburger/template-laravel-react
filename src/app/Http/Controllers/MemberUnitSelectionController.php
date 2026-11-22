@@ -91,7 +91,7 @@ class MemberUnitSelectionController extends Controller
                     'unit_season_id' => $unit->id,
                     'status' => Allocation::STATUS_PENDING,
                     'amount_due' => $rule->price,
-                    'variable_symbol' => $allocations->nextVariableSymbol(),
+                    'variable_symbol' => $allocations->nextVariableSymbol($season, $unit->unit->location),
                 ]);
 
                 $allocation->load(['memberSeason.season', 'unitSeason.unit.location']);

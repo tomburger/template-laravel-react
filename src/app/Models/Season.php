@@ -17,7 +17,7 @@ class Season extends Model
 
     protected $attributes = ['status' => self::STATUS_PREPARATION];
 
-    protected $fillable = ['name', 'start_date', 'end_date', 'status'];
+    protected $fillable = ['name', 'start_date', 'end_date', 'status', 'variable_symbol_code'];
 
     public function owners(): BelongsToMany
     {

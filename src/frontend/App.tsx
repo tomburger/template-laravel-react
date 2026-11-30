@@ -15,6 +15,8 @@ import AdminLocations from './pages/AdminLocations';
 import AdminMembers from './pages/AdminMembers';
 import AdminSeasons from './pages/AdminSeasons';
 import AdminPricing from './pages/AdminPricing';
+import AdminPayments from './pages/AdminPayments';
+import AdminPaymentDetail from './pages/AdminPaymentDetail';
 import AdminLocationLayout from './pages/AdminLocationLayout';
 import AdminSeasonDashboard from './pages/AdminSeasonDashboard';
 import AdminSeasonDetail from './pages/AdminSeasonDetail';
@@ -135,6 +137,26 @@ function App() {
               <ProtectedRoute>
                 <AdminRoute access="pricing">
                   <AdminPricing />
+                </AdminRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/payments"
+            element={
+              <ProtectedRoute>
+                <AdminRoute access="pricing">
+                  <AdminPayments />
+                </AdminRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/payments/:paymentId"
+            element={
+              <ProtectedRoute>
+                <AdminRoute access="pricing">
+                  <AdminPaymentDetail />
                 </AdminRoute>
               </ProtectedRoute>
             }

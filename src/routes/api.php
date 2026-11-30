@@ -10,6 +10,7 @@ use App\Http\Controllers\MemberSeasonController;
 use App\Http\Controllers\MemberUnitSelectionController;
 use App\Http\Controllers\AllocationController;
 use App\Http\Controllers\PricingRuleController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SeasonController;
 use App\Http\Controllers\SeasonMemberController;
@@ -67,6 +68,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::delete('/members/{member}', [MemberController::class, 'destroy'])->middleware('management_access:community-manager');
 
     Route::middleware('management_access:pricing-manager')->group(function () {
+        Route::get('/payments', [PaymentController::class, 'index']);
+        Route::get('/payments/{payment}', [PaymentController::class, 'show'])->whereNumber('payment');
         Route::get('/pricing-rules/preview', [PricingRuleController::class, 'preview']);
         Route::apiResource('pricing-rules', PricingRuleController::class)->except('show');
     });

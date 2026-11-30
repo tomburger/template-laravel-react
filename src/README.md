@@ -110,6 +110,8 @@ users cannot use management endpoints.
 
 Administrators and pricing managers can manage pricing rules. Location layout
 images remain public as before. User accounts are created through self-registration.
+Administrators and pricing managers can also view the read-only payments table
+and open a payment to see all of its transaction fields.
 
 Authenticated users can edit their own display name and create or update their
 own member details from the dashboard. Member categories remain
@@ -149,6 +151,20 @@ matching details but allows a separate IBAN to be entered. Members can see the
 stored domestic account for manual payments; if it differs from the IBAN, the
 payment view warns them and does not display a QR code. If the IBAN is missing,
 the payment view explains that a QR code cannot be shown.
+
+The `payments` table can store Fio XML transaction fields from `TransactionList`.
+The existing `external_id`, `paid_at`, `amount`, `variable_symbol`,
+`counterparty_account`, `counterparty_name` and `message` columns correspond to
+Fio columns 22, 0, 1, 5, 2, 10 and 16 respectively. `paid_at_offset` retains
+the date's optional timezone offset; `currency` is column 14. The other fields
+are `counterparty_bank_code` (3), `counterparty_bank_name` (12),
+`constant_symbol` (4), `specific_symbol` (6), `user_identification` (7),
+`transaction_type` (8), `executed_by` (9), `details` (18), `comment` (25),
+`counterparty_bic` (26), `instruction_id` (17) and `payer_reference` (27).
+Symbols and identifiers are strings to retain leading zeroes. The signed amount
+supports 18 integer digits and six decimal places. New columns are nullable to
+preserve existing and manual payments; an importer must validate Fio's required
+fields, including currency. The table does not yet import or reconcile payments.
 
 Season owners can adjust an enrolled member's or unit's category for that season
 without changing its general category. The adjusted category is used for new

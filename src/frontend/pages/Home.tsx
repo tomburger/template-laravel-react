@@ -235,6 +235,7 @@ const Home: React.FC = () => {
                   {canReadContent && <Link to="/admin/seasons" className="btn btn-outline-primary btn-sm">{t('admin.seasons')}</Link>}
                   {canManageCommunity && <Link to="/admin/members" className="btn btn-outline-primary btn-sm">{t('admin.members')}</Link>}
                   {canManagePricing && <Link to="/admin/pricing" className="btn btn-outline-primary btn-sm">{t('admin.pricing')}</Link>}
+                  {canManagePricing && <Link to="/admin/payments" className="btn btn-outline-primary btn-sm">{t('admin.payments')}</Link>}
                 </div>
                 {isOwner && (
                   <div className="mt-3">

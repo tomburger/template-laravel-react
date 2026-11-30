@@ -49,6 +49,33 @@ export type PricingRule = {
   priority: number;
   price: string;
 };
+export type Payment = {
+  id: number;
+  external_id: string;
+  paid_at: string;
+  paid_at_offset: string | null;
+  amount: string;
+  currency: string | null;
+  counterparty_account: string | null;
+  counterparty_name: string | null;
+  counterparty_bank_code: string | null;
+  counterparty_bank_name: string | null;
+  constant_symbol: string | null;
+  variable_symbol: string | null;
+  specific_symbol: string | null;
+  user_identification: string | null;
+  message: string | null;
+  transaction_type: string | null;
+  executed_by: string | null;
+  details: string | null;
+  comment: string | null;
+  counterparty_bic: string | null;
+  instruction_id: string | null;
+  payer_reference: string | null;
+  source: string;
+  created_at: string | null;
+  updated_at: string | null;
+};
 export type MemberEnrollment = {
   id: number;
   season_id: number;

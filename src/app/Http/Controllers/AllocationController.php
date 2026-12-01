@@ -93,7 +93,7 @@ class AllocationController extends Controller
     /**
      * Remove pending and cancelled allocations from a season.
      *
-     * Confirmed and paid allocations remain unchanged.
+     * Confirmed, paid and settled allocations remain unchanged.
      *
      * @endpoint
      * @authenticated
@@ -105,7 +105,10 @@ class AllocationController extends Controller
     {
         $result = DB::transaction(function () use ($season) {
             $query = Allocation::whereHas('unitSeason', fn ($q) => $q->where('season_id', $season->id));
-            $deleted = (clone $query)->whereIn('status', [Allocation::STATUS_PENDING, Allocation::STATUS_CANCELLED])->delete();
+            $deleted = (clone $query)
+                ->whereIn('status', [Allocation::STATUS_PENDING, Allocation::STATUS_CANCELLED])
+                ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('settlements')->whereColumn('settlements.allocation_id', 'allocations.id'))
+                ->delete();
 
             return ['deleted' => $deleted, 'retained' => $query->count()];
         });
@@ -305,7 +308,7 @@ class AllocationController extends Controller
     /**
      * Delete allocation
      *
-     * Only pending or cancelled allocations can be deleted.
+     * Only pending or cancelled allocations without settlements can be deleted.
      *
      * @endpoint
      * @authenticated
@@ -317,7 +320,13 @@ class AllocationController extends Controller
             return response()->json(['message' => 'Only pending or cancelled allocations can be deleted'], 409);
         }
 
-        $allocation->delete();
+        $deleted = Allocation::whereKey($allocation->id)
+            ->whereIn('status', [Allocation::STATUS_PENDING, Allocation::STATUS_CANCELLED])
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('settlements')->whereColumn('settlements.allocation_id', 'allocations.id'))
+            ->delete();
+        if (! $deleted) {
+            return response()->json(['message' => 'The allocation has changed or has settlements and cannot be deleted'], 409);
+        }
 
         return response()->json(['message' => 'Allocation deleted']);
     }

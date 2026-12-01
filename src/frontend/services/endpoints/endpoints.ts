@@ -260,6 +260,18 @@ const listPayments = <TData = AxiosResponse<unknown>>(
     );
   }
 /**
+ * Applies available positive CZK payments to matching allocations by numeric variable symbol.
+ Confirm pending allocations only when fully covered; leave any excess payment available.
+ * @summary Settle payments against allocations
+ */
+const settlePaymentsAgainstAllocations = <TData = AxiosResponse<unknown>>(
+     options?: AxiosRequestConfig
+ ): Promise<TData> => {
+    return axios.post(
+      `/api/payments/settle`,undefined,options
+    );
+  }
+/**
  * @summary Show payment details
  */
 const showPaymentDetails = <TData = AxiosResponse<unknown>>(
@@ -662,7 +674,7 @@ const getLocationLayoutImage = <TData = AxiosResponse<unknown>>(
       `/api/locations/${locationId}/layout/image`,options
     );
   }
-return {registerANewUser,loginUser,verifyEmail,resendVerificationEmail,forgotPassword,resetPassword,logoutUser,refreshToken,getCurrentUser,updateLanguage,listAllUsers,updateUserFlags,resendVerificationEmailForUseradmin,listUsersThatAreNotMembersYet,listMembers,createMember,updateMember,deleteMember,listPayments,showPaymentDetails,previewPrice,listAllocationsOfASeason,allocateAUnitToAMember,updateAllocation,deleteAllocation,changeAllocationStatus,listPricingRules,createPricingRule,updatePricingRule,deletePricingRule,listMembersNotYetEnrolledInASeason,listMembersEnrolledInASeason,enrollMemberInASeason,removeMemberEnrollmentFromASeason,listUnitsNotYetEnrolledInASeason,listUnitsEnrolledInASeason,enrollUnitInASeason,removeUnitEnrollmentFromASeason,listSeasons,createSeason,updateSeason,deleteSeason,listLocations,createLocation,updateLocation,deleteLocation,getLocationLayout,saveLocationLayout,clearLocationLayout,listUnitsOfALocation,createUnit,updateUnit,deleteUnit,getLocationLayoutImage}};
+return {registerANewUser,loginUser,verifyEmail,resendVerificationEmail,forgotPassword,resetPassword,logoutUser,refreshToken,getCurrentUser,updateLanguage,listAllUsers,updateUserFlags,resendVerificationEmailForUseradmin,listUsersThatAreNotMembersYet,listMembers,createMember,updateMember,deleteMember,listPayments,settlePaymentsAgainstAllocations,showPaymentDetails,previewPrice,listAllocationsOfASeason,allocateAUnitToAMember,updateAllocation,deleteAllocation,changeAllocationStatus,listPricingRules,createPricingRule,updatePricingRule,deletePricingRule,listMembersNotYetEnrolledInASeason,listMembersEnrolledInASeason,enrollMemberInASeason,removeMemberEnrollmentFromASeason,listUnitsNotYetEnrolledInASeason,listUnitsEnrolledInASeason,enrollUnitInASeason,removeUnitEnrollmentFromASeason,listSeasons,createSeason,updateSeason,deleteSeason,listLocations,createLocation,updateLocation,deleteLocation,getLocationLayout,saveLocationLayout,clearLocationLayout,listUnitsOfALocation,createUnit,updateUnit,deleteUnit,getLocationLayoutImage}};
 export type RegisterANewUserResult = AxiosResponse<unknown>
 export type LoginUserResult = AxiosResponse<unknown>
 export type VerifyEmailResult = AxiosResponse<unknown>
@@ -683,6 +695,7 @@ export type CreateMemberResult = AxiosResponse<unknown>
 export type UpdateMemberResult = AxiosResponse<unknown>
 export type DeleteMemberResult = AxiosResponse<unknown>
 export type ListPaymentsResult = AxiosResponse<unknown>
+export type SettlePaymentsAgainstAllocationsResult = AxiosResponse<unknown>
 export type ShowPaymentDetailsResult = AxiosResponse<unknown>
 export type PreviewPriceResult = AxiosResponse<unknown>
 export type ListAllocationsOfASeasonResult = AxiosResponse<unknown>

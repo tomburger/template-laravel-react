@@ -164,7 +164,13 @@ are `counterparty_bank_code` (3), `counterparty_bank_name` (12),
 Symbols and identifiers are strings to retain leading zeroes. The signed amount
 supports 18 integer digits and six decimal places. New columns are nullable to
 preserve existing and manual payments; an importer must validate Fio's required
-fields, including currency. The table does not yet import or reconcile payments.
+fields, including currency. Payment import is not yet implemented. Administrators and pricing managers can
+settle positive CZK payments against allocations with the same numeric variable
+symbol. Ambiguous symbols and cancelled allocations are skipped. Settlements
+apply at most the outstanding amount, leaving any excess available; amounts
+smaller than one cent remain unused. Pending allocations become confirmed only
+when fully covered, while paid allocations are never downgraded. Allocations
+with settlements cannot be deleted.
 
 Season owners can adjust an enrolled member's or unit's category for that season
 without changing its general category. The adjusted category is used for new
@@ -175,12 +181,13 @@ New allocations start pending with a price from the matching pricing rule;
 their price, status and variable symbol can then be edited in the allocation drawer.
 The drawer can preview the current matching rule price for an allocation and copy
 it into the amount field; the stored amount changes only when the edit is saved.
-Cancelled allocations remain visible, and pending or cancelled allocations can be deleted.
+Cancelled allocations remain visible, and pending or cancelled allocations without
+settlements can be deleted.
 Additional allocations can be started from an existing allocation's drawer.
 The season dashboard counts distinct enrolled members and units with non-cancelled
 allocations, summarizes active amounts by season category, and shows amounts by
 status separately. Cancelled allocations do not contribute to active totals.
-Season owners can bulk-remove pending and cancelled allocations or recalculate
+Season owners can bulk-remove pending and cancelled allocations without settlements or recalculate
 pending amounts; allocations without a matching rule are skipped and reported.
 They can copy active allocations from another season when both
 member and unit are enrolled and the unit is free. Copies start pending with a

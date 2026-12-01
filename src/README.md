@@ -178,6 +178,27 @@ smaller than one cent remain unused. Pending allocations become confirmed only
 when fully covered, while paid allocations are never downgraded. Allocations
 with settlements cannot be deleted.
 
+For local development only (`APP_ENV=local`), administrators and pricing managers
+can download an example Fio-compatible CSV from `GET /api/payments/example-csv`:
+
+```powershell
+$token = Read-Host "Sanctum bearer token"
+Invoke-WebRequest -Uri "http://127.0.0.1:8000/api/payments/example-csv" `
+    -Headers @{ Authorization = "Bearer $token" } -OutFile "example-payments.csv"
+```
+
+The file contains up to 10 random allocations, including paid and cancelled
+allocations when available. Amounts are based on the allocation's total price,
+not its remaining balance: when at least three eligible allocations exist,
+the file includes full, partial and overpaid examples. Allocations need a
+numeric variable symbol and a price of at least 0.02 CZK; if none qualify, the
+endpoint returns HTTP 422. Generating the file does not change the database.
+The transactions and their IDs are fictional and marked `SAMPLE ONLY`. IDs
+are checked against current payments, but can collide with real bank IDs later.
+Import and settle samples only in a disposable local database: importing them
+creates bank payments, and settling them can change allocation balances and
+statuses. Never mix them with real banking data.
+
 Season owners can adjust an enrolled member's or unit's category for that season
 without changing its general category. The adjusted category is used for new
 allocations; existing allocation amounts are not recalculated.

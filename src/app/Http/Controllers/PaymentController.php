@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\PaymentSettlementService;
+use App\Services\ExamplePaymentCsvService;
 use App\Services\FioCsvImportService;
+use App\Services\PaymentSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
 
 class PaymentController extends Controller
 {
@@ -94,6 +96,26 @@ class PaymentController extends Controller
         $request->validate(['file' => ['required', 'file', 'max:5120']]);
 
         return response()->json($importer->import($request->file('file')));
+    }
+
+    /**
+     * Download example payment CSV
+     *
+     * Local environment only. Generates fictional transactions without changing the database.
+     *
+     * @endpoint
+     * @authenticated
+     * @response 422 {"message":"No allocations have a numeric variable symbol and an amount of at least 0.02."}
+     */
+    public function exampleCsv(ExamplePaymentCsvService $generator): Response
+    {
+        abort_unless(app()->environment('local'), 404);
+
+        return response($generator->generate(), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="example-payments.csv"',
+            'Cache-Control' => 'no-store',
+        ]);
     }
 
     private function present(\stdClass $payment): \stdClass

@@ -9,9 +9,11 @@ use App\Models\MemberSeason;
 use App\Models\Season;
 use App\Models\UnitSeason;
 use App\Models\User;
+use Brick\Math\BigDecimal;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 class PaymentSettlementTest extends TestCase
@@ -63,6 +65,79 @@ class PaymentSettlementTest extends TestCase
         $user->forceFill(['is_pricing_manager' => true])->save();
 
         return $user;
+    }
+
+    public function test_example_csv_requires_local_environment_and_pricing_access(): void
+    {
+        $this->app['env'] = 'local';
+        $this->getJson('/api/payments/example-csv')->assertUnauthorized();
+        $user = User::create(['name' => 'Regular', 'email' => 'regular@example.test', 'password' => 'password']);
+        $this->actingAs($user, 'sanctum')->getJson('/api/payments/example-csv')->assertForbidden();
+        $user->forceFill(['is_pricing_manager' => true])->save();
+        $this->getJson('/api/payments/example-csv')->assertUnprocessable();
+        $this->app['env'] = 'production';
+        $this->getJson('/api/payments/example-csv')->assertNotFound();
+    }
+
+    public function test_example_csv_covers_scenarios_and_imports_without_changing_allocations(): void
+    {
+        $this->app['env'] = 'local';
+        $this->allocation('001', 'pending');
+        $this->allocation('002', 'paid');
+        $this->allocation('003', 'cancelled');
+        $response = $this->actingAs($this->pricingManager(), 'sanctum')->get('/api/payments/example-csv')->assertOk();
+        $csv = $response->getContent();
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('settlements', 0);
+
+        $stream = fopen('php://temp', 'w+');
+        fwrite($stream, $csv);
+        rewind($stream);
+        $header = fgetcsv($stream, null, ';', '"', '');
+        $scenarios = [];
+        $symbols = [];
+        while (($values = fgetcsv($stream, null, ';', '"', '')) !== false) {
+            $row = array_combine($header, $values);
+            $amount = BigDecimal::of(str_replace(',', '.', $row['Objem']));
+            $scenarios[] = $amount->isLessThan('100') ? 'partial' : ($amount->isGreaterThan('100') ? 'overpaid' : 'full');
+            $symbols[] = $row['VS'];
+            $this->assertStringContainsString('SAMPLE ONLY', $row['Zpráva pro příjemce']);
+        }
+        fclose($stream);
+        sort($scenarios);
+        sort($symbols);
+        $this->assertSame(['full', 'overpaid', 'partial'], $scenarios);
+        $this->assertSame(['001', '002', '003'], $symbols);
+
+        $this->postJson('/api/payments/import', ['file' => UploadedFile::fake()->createWithContent('example.csv', $csv)])
+            ->assertOk()->assertJsonPath('imported', 3)->assertJsonCount(0, 'errors');
+        $this->assertDatabaseCount('settlements', 0);
+    }
+
+    public function test_example_csv_handles_small_amounts_and_excludes_invalid_allocations(): void
+    {
+        $this->app['env'] = 'local';
+        foreach (['1', '2', '3'] as $symbol) {
+            $this->allocation($symbol, 'pending', '0.02');
+        }
+        $this->allocation('invalid', 'pending', '100.00');
+        $this->allocation('4', 'pending', '0.01');
+        $csv = $this->actingAs($this->pricingManager(), 'sanctum')->get('/api/payments/example-csv')->assertOk()->getContent();
+
+        $stream = fopen('php://temp', 'w+');
+        fwrite($stream, $csv);
+        rewind($stream);
+        $header = fgetcsv($stream, null, ';', '"', '');
+        $scenarios = [];
+        while (($values = fgetcsv($stream, null, ';', '"', '')) !== false) {
+            $row = array_combine($header, $values);
+            $amount = BigDecimal::of(str_replace(',', '.', $row['Objem']));
+            $this->assertTrue($amount->isGreaterThan('0'));
+            $scenarios[] = $amount->isLessThan('0.02') ? 'partial' : ($amount->isGreaterThan('0.02') ? 'overpaid' : 'full');
+        }
+        fclose($stream);
+        sort($scenarios);
+        $this->assertSame(['full', 'overpaid', 'partial'], $scenarios);
     }
 
     public function test_partial_payments_confirm_only_when_fully_covered_and_excess_remains_available(): void

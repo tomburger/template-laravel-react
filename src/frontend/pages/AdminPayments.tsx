@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import PageLayout from '../components/PageLayout';
@@ -15,6 +15,12 @@ const AdminPayments: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [settling, setSettling] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importResult, setImportResult] = useState<{
+    imported: number; duplicates: number; errors: { line: number; message: string }[];
+  } | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [settleError, setSettleError] = useState<string | null>(null);
   const [result, setResult] = useState<{
     settled: number; confirmed: number; unmatched: number; ambiguous: number;
@@ -22,7 +28,7 @@ const AdminPayments: React.FC = () => {
   } | null>(null);
 
   const settle = async () => {
-    if (settling || loading) return;
+    if (settling || importing || loading) return;
     if (!(await confirm({ message: t('adminPayments.confirmSettle'), confirmText: t('adminPayments.settle') }))) return;
     try {
       setSettling(true);
@@ -37,6 +43,26 @@ const AdminPayments: React.FC = () => {
       setSettleError(apiErrorMessage(err, t('adminPayments.settleFailed')));
     } finally {
       setSettling(false);
+    }
+  };
+
+  const importCsv = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || importing || settling) return;
+    try {
+      setImporting(true);
+      setImportError(null);
+      setImportResult(null);
+      const response = await getEndpoints().importFioCSVPayments<{
+        data: { imported: number; duplicates: number; errors: { line: number; message: string }[] };
+      }>({ file }, authRequestOptions());
+      setImportResult(response.data);
+      setRefresh((value) => value + 1);
+    } catch (err) {
+      setImportError(apiErrorMessage(err, t('adminPayments.importFailed')));
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -72,13 +98,28 @@ const AdminPayments: React.FC = () => {
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <h1 className="h3 mb-0">{t('adminPayments.title')}</h1>
             <div className="d-flex flex-wrap gap-2">
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => void settle()} disabled={loading || settling}>
+              <input ref={fileInput} type="file" accept=".csv,text/csv" className="visually-hidden" tabIndex={-1} onChange={(event) => void importCsv(event)} />
+              <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => fileInput.current?.click()} disabled={loading || settling || importing}>
+                {importing ? t('adminPayments.importing') : t('adminPayments.importCsv')}
+              </button>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => void settle()} disabled={loading || settling || importing}>
                 {settling ? t('adminPayments.settling') : t('adminPayments.settle')}
               </button>
-              <button type="button" className="btn btn-dark btn-sm" onClick={() => setRefresh((value) => value + 1)} disabled={loading || settling}>
+              <button type="button" className="btn btn-dark btn-sm" onClick={() => setRefresh((value) => value + 1)} disabled={loading || settling || importing}>
                 {t('adminUsers.refresh')}
               </button>
             </div>
+            {importError && <div className="alert alert-danger" role="alert">{importError}</div>}
+            {importResult && (
+              <div className={`alert ${importResult.errors.length ? 'alert-warning' : 'alert-success'}`} role="status">
+                <div>{t('adminPayments.importResult', { imported: importResult.imported, duplicates: importResult.duplicates, errors: importResult.errors.length })}</div>
+                {importResult.errors.length > 0 && (
+                  <ul className="mb-0 mt-2">
+                    {importResult.errors.map((item, index) => <li key={`${item.line}-${index}`}>{t('adminPayments.importRowError', item)}</li>)}
+                  </ul>
+                )}
+              </div>
+            )}
           </div>
           {settleError && <div className="alert alert-danger" role="alert">{settleError}</div>}
           {result && <div className="alert alert-info" role="status">{t('adminPayments.settleResult', result)}</div>}

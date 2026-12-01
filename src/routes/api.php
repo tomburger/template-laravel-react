@@ -70,6 +70,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::middleware('management_access:pricing-manager')->group(function () {
         Route::get('/payments', [PaymentController::class, 'index']);
         Route::post('/payments/settle', [PaymentController::class, 'settle']);
+        Route::post('/payments/import', [PaymentController::class, 'import']);
         Route::get('/payments/{payment}', [PaymentController::class, 'show'])->whereNumber('payment');
         Route::get('/pricing-rules/preview', [PricingRuleController::class, 'preview']);
         Route::apiResource('pricing-rules', PricingRuleController::class)->except('show');

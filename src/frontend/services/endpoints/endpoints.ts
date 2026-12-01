@@ -20,6 +20,7 @@ import type {
   EnrollMemberInASeasonBody,
   EnrollUnitInASeasonBody,
   ForgotPasswordBody,
+  ImportFioCSVPaymentsBody,
   LoginUserBody,
   PreviewPriceBody,
   PreviewPriceParams,
@@ -269,6 +270,21 @@ const settlePaymentsAgainstAllocations = <TData = AxiosResponse<unknown>>(
  ): Promise<TData> => {
     return axios.post(
       `/api/payments/settle`,undefined,options
+    );
+  }
+/**
+ * Imports valid bank transactions without settling them. Identical existing transactions
+ are skipped; invalid and conflicting rows are reported without changing those payments.
+ * @summary Import Fio CSV payments
+ */
+const importFioCSVPayments = <TData = AxiosResponse<unknown>>(
+    importFioCSVPaymentsBody: ImportFioCSVPaymentsBody, options?: AxiosRequestConfig
+ ): Promise<TData> => {const formData = new FormData();
+ formData.append('file', importFioCSVPaymentsBody.file)
+
+    return axios.post(
+      `/api/payments/import`,
+      formData,options
     );
   }
 /**
@@ -674,7 +690,7 @@ const getLocationLayoutImage = <TData = AxiosResponse<unknown>>(
       `/api/locations/${locationId}/layout/image`,options
     );
   }
-return {registerANewUser,loginUser,verifyEmail,resendVerificationEmail,forgotPassword,resetPassword,logoutUser,refreshToken,getCurrentUser,updateLanguage,listAllUsers,updateUserFlags,resendVerificationEmailForUseradmin,listUsersThatAreNotMembersYet,listMembers,createMember,updateMember,deleteMember,listPayments,settlePaymentsAgainstAllocations,showPaymentDetails,previewPrice,listAllocationsOfASeason,allocateAUnitToAMember,updateAllocation,deleteAllocation,changeAllocationStatus,listPricingRules,createPricingRule,updatePricingRule,deletePricingRule,listMembersNotYetEnrolledInASeason,listMembersEnrolledInASeason,enrollMemberInASeason,removeMemberEnrollmentFromASeason,listUnitsNotYetEnrolledInASeason,listUnitsEnrolledInASeason,enrollUnitInASeason,removeUnitEnrollmentFromASeason,listSeasons,createSeason,updateSeason,deleteSeason,listLocations,createLocation,updateLocation,deleteLocation,getLocationLayout,saveLocationLayout,clearLocationLayout,listUnitsOfALocation,createUnit,updateUnit,deleteUnit,getLocationLayoutImage}};
+return {registerANewUser,loginUser,verifyEmail,resendVerificationEmail,forgotPassword,resetPassword,logoutUser,refreshToken,getCurrentUser,updateLanguage,listAllUsers,updateUserFlags,resendVerificationEmailForUseradmin,listUsersThatAreNotMembersYet,listMembers,createMember,updateMember,deleteMember,listPayments,settlePaymentsAgainstAllocations,importFioCSVPayments,showPaymentDetails,previewPrice,listAllocationsOfASeason,allocateAUnitToAMember,updateAllocation,deleteAllocation,changeAllocationStatus,listPricingRules,createPricingRule,updatePricingRule,deletePricingRule,listMembersNotYetEnrolledInASeason,listMembersEnrolledInASeason,enrollMemberInASeason,removeMemberEnrollmentFromASeason,listUnitsNotYetEnrolledInASeason,listUnitsEnrolledInASeason,enrollUnitInASeason,removeUnitEnrollmentFromASeason,listSeasons,createSeason,updateSeason,deleteSeason,listLocations,createLocation,updateLocation,deleteLocation,getLocationLayout,saveLocationLayout,clearLocationLayout,listUnitsOfALocation,createUnit,updateUnit,deleteUnit,getLocationLayoutImage}};
 export type RegisterANewUserResult = AxiosResponse<unknown>
 export type LoginUserResult = AxiosResponse<unknown>
 export type VerifyEmailResult = AxiosResponse<unknown>
@@ -696,6 +712,7 @@ export type UpdateMemberResult = AxiosResponse<unknown>
 export type DeleteMemberResult = AxiosResponse<unknown>
 export type ListPaymentsResult = AxiosResponse<unknown>
 export type SettlePaymentsAgainstAllocationsResult = AxiosResponse<unknown>
+export type ImportFioCSVPaymentsResult = AxiosResponse<unknown>
 export type ShowPaymentDetailsResult = AxiosResponse<unknown>
 export type PreviewPriceResult = AxiosResponse<unknown>
 export type ListAllocationsOfASeasonResult = AxiosResponse<unknown>

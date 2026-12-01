@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Services\PaymentSettlementService;
+use App\Services\FioCsvImportService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class PaymentController extends Controller
@@ -72,6 +74,26 @@ class PaymentController extends Controller
     public function settle(PaymentSettlementService $settlements): JsonResponse
     {
         return response()->json($settlements->settle());
+    }
+
+    /**
+     * Import Fio CSV payments
+     *
+     * Imports valid bank transactions without settling them. Identical existing transactions
+     * are skipped; invalid and conflicting rows are reported without changing those payments.
+     *
+     * @endpoint
+     * @authenticated
+     * @bodyParam file file required Fio bank transactions CSV, UTF-8, up to 5 MB.
+     * @responseField imported integer Number of payments imported.
+     * @responseField duplicates integer Number of identical existing payments.
+     * @responseField errors object[] Invalid or conflicting rows with line and message.
+     */
+    public function import(Request $request, FioCsvImportService $importer): JsonResponse
+    {
+        $request->validate(['file' => ['required', 'file', 'max:5120']]);
+
+        return response()->json($importer->import($request->file('file')));
     }
 
     private function present(\stdClass $payment): \stdClass

@@ -164,7 +164,13 @@ are `counterparty_bank_code` (3), `counterparty_bank_name` (12),
 Symbols and identifiers are strings to retain leading zeroes. The signed amount
 supports 18 integer digits and six decimal places. New columns are nullable to
 preserve existing and manual payments; an importer must validate Fio's required
-fields, including currency. Payment import is not yet implemented. Administrators and pricing managers can
+fields, including currency. Administrators and pricing managers can upload Fio
+bank transaction CSV exports (UTF-8, semicolon-separated, up to 5 MB and 10,000
+transactions). Valid rows are imported without settlement. Identical existing
+bank transactions are skipped; invalid rows and conflicting transaction IDs are
+reported and left unchanged. Currency, transaction type, transaction ID, date
+and amount are required. The import preserves leading zeroes in symbols.
+Administrators and pricing managers can
 settle positive CZK payments against allocations with the same numeric variable
 symbol. Ambiguous symbols and cancelled allocations are skipped. Settlements
 apply at most the outstanding amount, leaving any excess available; amounts

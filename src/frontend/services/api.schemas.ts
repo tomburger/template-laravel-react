@@ -345,3 +345,8 @@ export type RegisterANewUserBody = {
   password: string;
 };
 
+export type ImportFioCSVPaymentsBody = {
+  /** Fio bank transactions CSV, UTF-8, up to 5 MB. */
+  file: Blob;
+};
+

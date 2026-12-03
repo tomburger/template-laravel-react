@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Models\Member;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase;
@@ -49,6 +50,34 @@ class UserManagementFlagsTest extends TestCase
                 ->assertOk()
                 ->assertJsonPath("user.{$flag}", false);
             $this->assertFalse($user->fresh()->{$flag});
+        }
+    }
+
+    public function test_user_list_and_updates_indicate_whether_a_member_record_exists(): void
+    {
+        $admin = User::findOrFail(1);
+        $memberUser = User::create([
+            'name' => 'Member User',
+            'email' => 'member@example.test',
+            'password' => 'password',
+        ]);
+        $nonMemberUser = User::create([
+            'name' => 'Non-member User',
+            'email' => 'non-member@example.test',
+            'password' => 'password',
+        ]);
+        Member::create(['id' => $memberUser->id, 'first_name' => 'Member', 'last_name' => 'User']);
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/users')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $memberUser->id, 'has_member' => true])
+            ->assertJsonFragment(['id' => $nonMemberUser->id, 'has_member' => false]);
+
+        foreach ([$memberUser->id => true, $nonMemberUser->id => false] as $userId => $hasMember) {
+            $this->postJson("/api/users/{$userId}", ['is_deactivated' => false])
+                ->assertOk()
+                ->assertJsonPath('user.has_member', $hasMember);
         }
     }
 

@@ -18,6 +18,7 @@ type UserRow = {
   is_community_manager: boolean;
   is_pricing_manager: boolean;
   is_deactivated: boolean;
+  has_member: boolean;
   email_verified_at: string | null;
   created_at: string;
 };
@@ -31,9 +32,10 @@ type UpdateUserResponse = {
   message?: string;
 };
 
-type FilterValue = 'all' | 'active' | 'deactivated' | 'verified' | 'pending-verification' | 'admin' | 'content-manager' | 'community-manager' | 'pricing-manager';
+type FilterValue = 'all' | 'active' | 'deactivated' | 'verified' | 'pending-verification' | 'member' | 'non-member' | 'admin' | 'content-manager' | 'community-manager' | 'pricing-manager';
 
-const FILTER_VALUES: FilterValue[] = ['all', 'active', 'deactivated', 'verified', 'pending-verification', 'admin', 'content-manager', 'community-manager', 'pricing-manager'];
+const FILTER_VALUES: FilterValue[] = ['all', 'active', 'deactivated', 'verified', 'pending-verification', 'member', 'non-member', 'admin', 'content-manager', 'community-manager', 'pricing-manager'];
+const PAGE_SIZES = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 
 const AdminUsers: React.FC = () => {
   const { user: currentUser, isDefaultAdminActive, setDefaultAdminActive, updateCurrentUserFlags } = useAuth();
@@ -45,6 +47,8 @@ const AdminUsers: React.FC = () => {
   const [notice, setNotice] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FilterValue>('all');
+  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useState(1);
   const [busyUserId, setBusyUserId] = useState<number | null>(null);
   const [editingUser, setEditingUser] = useState<UserRow | null>(null);
   const [editFlags, setEditFlags] = useState({
@@ -112,6 +116,10 @@ const AdminUsers: React.FC = () => {
           return user.email_verified_at !== null;
         case 'pending-verification':
           return user.email_verified_at === null;
+        case 'member':
+          return user.has_member;
+        case 'non-member':
+          return !user.has_member;
         case 'admin':
           return user.is_admin;
         case 'content-manager':
@@ -125,6 +133,15 @@ const AdminUsers: React.FC = () => {
       }
     });
   }, [users, search, filter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * pageSize;
+  const pageUsers = filteredUsers.slice(startIndex, startIndex + pageSize);
+
+  useEffect(() => {
+    setPage((previousPage) => Math.min(previousPage, totalPages));
+  }, [totalPages]);
 
   const defaultAdminActiveFromUsers = useMemo(
     () => users.some((item) => item.id === 1 && !item.is_deactivated),
@@ -218,7 +235,10 @@ const AdminUsers: React.FC = () => {
                                           className="form-control"
                                           placeholder={t('adminUsers.searchPlaceholder')}
                                           value={search}
-                                          onChange={(event) => setSearch(event.target.value)}
+                                          onChange={(event) => {
+                                            setSearch(event.target.value);
+                                            setPage(1);
+                                          }}
                                         />
                                       </div>
                                       <div className="col-md-4">
@@ -227,7 +247,10 @@ const AdminUsers: React.FC = () => {
                                           id="user-filter"
                                           className="form-select"
                                           value={filter}
-                                          onChange={(event) => setFilter(event.target.value as FilterValue)}
+                                          onChange={(event) => {
+                                            setFilter(event.target.value as FilterValue);
+                                            setPage(1);
+                                          }}
                                         >
                                           {FILTER_VALUES.map((value) => (
                                             <option key={value} value={value}>{t(`adminUsers.filters.${value}`)}</option>
@@ -245,6 +268,7 @@ const AdminUsers: React.FC = () => {
                     <span>{t('adminUsers.loadingUsers')}</span>
                   </div>
                 ) : (
+                  <>
                   <div className="table-responsive">
                     <table className="table table-hover align-middle mb-0">
                       <thead className="table-light">
@@ -253,6 +277,7 @@ const AdminUsers: React.FC = () => {
                           <th>{t('adminUsers.columns.email')}</th>
                           <th>{t('adminUsers.columns.status')}</th>
                           <th>{t('adminUsers.columns.role')}</th>
+                          <th>{t('adminUsers.columns.member')}</th>
                           <th>{t('adminUsers.columns.created')}</th>
                           {canEditUsers && <th className="text-end">{t('adminUsers.columns.actions')}</th>}
                         </tr>
@@ -260,11 +285,11 @@ const AdminUsers: React.FC = () => {
                       <tbody>
                         {filteredUsers.length === 0 && (
                           <tr>
-                            <td colSpan={canEditUsers ? 6 : 5} className="text-center text-muted py-4">{t('adminUsers.noMatch')}</td>
+                            <td colSpan={canEditUsers ? 7 : 6} className="text-center text-muted py-4">{t('adminUsers.noMatch')}</td>
                           </tr>
                         )}
 
-                        {filteredUsers.map((user) => {
+                        {pageUsers.map((user) => {
                           const isBusy = busyUserId === user.id;
 
                           return (
@@ -304,6 +329,7 @@ const AdminUsers: React.FC = () => {
                                   )}
                                 </div>
                               </td>
+                              <td>{user.has_member && <span className="badge bg-success">{t('adminUsers.memberYes')}</span>}</td>
                               <td>{new Date(user.created_at).toLocaleDateString(i18n.language)}</td>
                               {canEditUsers && (
                                 <td className="text-end">
@@ -324,6 +350,45 @@ const AdminUsers: React.FC = () => {
                       </tbody>
                     </table>
                   </div>
+                  <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3">
+                    <div className="d-flex align-items-center gap-2">
+                      <label htmlFor="users-page-size">{t('adminUsers.pageSize')}</label>
+                      <select
+                        id="users-page-size"
+                        className="form-select form-select-sm w-auto"
+                        value={pageSize}
+                        onChange={(event) => {
+                          setPageSize(Number(event.target.value));
+                          setPage(1);
+                        }}
+                      >
+                        {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+                      </select>
+                    </div>
+                    <span aria-live="polite">
+                      {t('adminUsers.pageSummary', {
+                        start: filteredUsers.length === 0 ? 0 : startIndex + 1,
+                        end: Math.min(startIndex + pageSize, filteredUsers.length),
+                        total: filteredUsers.length,
+                      })}
+                    </span>
+                    <nav className="d-flex align-items-center gap-2" aria-label={t('adminUsers.pagination')}>
+                      <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setPage(1)} disabled={currentPage === 1}>
+                        {t('adminUsers.firstPage')}
+                      </button>
+                      <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1}>
+                        {t('adminUsers.previousPage')}
+                      </button>
+                      <span aria-live="polite">{t('adminUsers.pageNumber', { page: currentPage, total: totalPages })}</span>
+                      <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setPage(currentPage + 1)} disabled={currentPage === totalPages}>
+                        {t('adminUsers.nextPage')}
+                      </button>
+                      <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setPage(totalPages)} disabled={currentPage === totalPages}>
+                        {t('adminUsers.lastPage')}
+                      </button>
+                    </nav>
+                  </div>
+                  </>
                 )}
               </div>
             </div>

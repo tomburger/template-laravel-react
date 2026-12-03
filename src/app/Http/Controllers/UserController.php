@@ -23,10 +23,11 @@ class UserController extends Controller
      * @endpoint
      * @authenticated
      * @responseField users object[] List of users
+     * @responseField users[].has_member boolean Whether the user has a member record.
      */
     public function index(): JsonResponse
     {
-        $users = User::all([
+        $users = User::query()->select([
             'id',
             'name',
             'email',
@@ -37,7 +38,7 @@ class UserController extends Controller
             'is_deactivated',
             'email_verified_at',
             'created_at',
-        ]);
+        ])->withExists(['member as has_member'])->get();
 
         return response()->json([
             'users' => $users,
@@ -59,6 +60,7 @@ class UserController extends Controller
      * @bodyParam is_pricing_manager boolean Set whether the user is a pricing manager.
      * @bodyParam is_deactivated boolean Set whether the user is deactivated.
      * @responseField user object Updated user data
+     * @responseField user.has_member boolean Whether the user has a member record.
      * @responseField message string Success message
      */
     public function update(UpdateUserRequest $request, int $id): JsonResponse
@@ -93,6 +95,7 @@ class UserController extends Controller
                 'is_community_manager' => $updatedUser->is_community_manager,
                 'is_pricing_manager' => $updatedUser->is_pricing_manager,
                 'is_deactivated' => $updatedUser->is_deactivated,
+                'has_member' => $updatedUser->member()->exists(),
                 'email_verified_at' => $updatedUser->email_verified_at,
                 'created_at' => $updatedUser->created_at,
             ],

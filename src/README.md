@@ -110,6 +110,9 @@ users cannot use management endpoints.
 
 Administrators and pricing managers can manage pricing rules. Location layout
 images remain public as before. User accounts are created through self-registration.
+The user register indicates whether each user has a member record. It supports
+search, role, status and membership filters, and pagination with
+10 to 100 users per page. Pagination is applied to the filtered results.
 Administrators and pricing managers can also view the read-only payments table
 and open a payment to see all of its transaction fields.
 

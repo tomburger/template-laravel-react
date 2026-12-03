@@ -56,6 +56,7 @@ const AdminUsers: React.FC = () => {
   });
   const [editError, setEditError] = useState<string | null>(null);
 
+  const canEditUsers = currentUser?.is_admin === true;
 
   const loadUsers = async () => {
     try {
@@ -253,13 +254,13 @@ const AdminUsers: React.FC = () => {
                           <th>{t('adminUsers.columns.status')}</th>
                           <th>{t('adminUsers.columns.role')}</th>
                           <th>{t('adminUsers.columns.created')}</th>
-                          <th className="text-end">{t('adminUsers.columns.actions')}</th>
+                          {canEditUsers && <th className="text-end">{t('adminUsers.columns.actions')}</th>}
                         </tr>
                       </thead>
                       <tbody>
                         {filteredUsers.length === 0 && (
                           <tr>
-                            <td colSpan={6} className="text-center text-muted py-4">{t('adminUsers.noMatch')}</td>
+                            <td colSpan={canEditUsers ? 6 : 5} className="text-center text-muted py-4">{t('adminUsers.noMatch')}</td>
                           </tr>
                         )}
 
@@ -304,16 +305,19 @@ const AdminUsers: React.FC = () => {
                                 </div>
                               </td>
                               <td>{new Date(user.created_at).toLocaleDateString(i18n.language)}</td>
-                              <td className="text-end">
-                                <div className="d-flex justify-content-end flex-wrap gap-2">
-                                  {currentUser?.is_admin && <button
-                                    className="btn btn-sm btn-dark"
-                                    onClick={() => setEditingUser(user)}
-                                    disabled={isBusy}
-                                  >
-                                    {t('adminUsers.edit')}                                  </button>}
-                                </div>
-                              </td>
+                              {canEditUsers && (
+                                <td className="text-end">
+                                  <div className="d-flex justify-content-end flex-wrap gap-2">
+                                    <button
+                                      className="btn btn-sm btn-dark"
+                                      onClick={() => setEditingUser(user)}
+                                      disabled={isBusy}
+                                    >
+                                      {t('adminUsers.edit')}
+                                    </button>
+                                  </div>
+                                </td>
+                              )}
                             </tr>
                           );
                         })}

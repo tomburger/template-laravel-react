@@ -22,9 +22,6 @@ src/.scribe/
 # Laravel cache & logs
 src/storage/*.key
 src/storage/pail
-src/bootstrap/cache
-src/storage/framework/
-src/storage/logs
 src/.phpunit.result.cache
 
 # Vagrant

@@ -41,19 +41,51 @@ php artisan migrate
 
 If you are on macOS/Linux, use `cp .env.example .env` instead of `copy`.
 
+Fresh checkouts include `.gitkeep` placeholders for Laravel's writable runtime
+directories. If an older checkout is missing them, create them before running
+Artisan:
+
+```powershell
+New-Item -ItemType Directory -Force `
+  bootstrap/cache, `
+  storage/logs, `
+  storage/framework/cache/data, `
+  storage/framework/sessions, `
+  storage/framework/views
+```
+
+Without these directories Laravel can fail with `Please provide a valid cache
+path` because Blade and the file cache stores cannot compile or persist data.
+The containing directory must also be writable.
+
 ### 3. Run Development Servers
 
-Option A (recommended on Windows):
+Option A (recommended in VS Code):
+
+1. Open the repository root in VS Code.
+2. Run **Tasks: Run Task** from the Command Palette.
+3. Select **Start local environment**.
+
+This task starts the Laravel and Vite development servers in parallel using the
+tasks defined in `.vscode/tasks.json`. Because the task has
+`"runOn": "default"`, it may also be available automatically when the folder is
+opened, subject to VS Code's automatic task settings.
+
+Option B (Windows command prompt):
 
 ```bash
 .\start.cmd
 ```
 
-Option B (manual):
+Option C (manual, with separate terminals):
 
 ```bash
 cd src
 php artisan serve
+```
+
+```bash
+cd src
 npm run dev
 ```
 

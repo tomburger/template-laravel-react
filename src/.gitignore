@@ -10,7 +10,7 @@
 /bootstrap/cache/*.php
 /storage/*.key
 /storage/app/
-/storage/framework/cache/data/
+/storage/framework/cache/data/*
 /storage/framework/compiled.php
 /storage/framework/sessions/*
 /storage/framework/testing/

@@ -1,10 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import PageLayout from '../components/PageLayout';
 import { useAuth } from '../context/AuthContext';
 import { useConfirm } from '../components/useConfirm';
 import RightDrawer from '../components/RightDrawer';
+import TableFilters from '../components/TableFilters';
+import TablePagination from '../components/TablePagination';
+import { usePagination } from '../components/usePagination';
 import { getEndpoints } from '../services/endpoints/endpoints';
 import { Member, UserOption, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
 
@@ -19,6 +22,8 @@ const AdminMembers: React.FC = () => {
   const [candidates, setCandidates] = useState<UserOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<Member | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -45,6 +50,31 @@ const AdminMembers: React.FC = () => {
   useEffect(() => {
     load();
   }, []);
+
+  const categories = useMemo(() => {
+    const values = new Set(members.map((member) => member.category?.trim()).filter((value): value is string => !!value));
+    if (categoryFilter.startsWith('category:')) values.add(categoryFilter.slice('category:'.length));
+    return Array.from(values).sort((a, b) => a.localeCompare(b));
+  }, [members, categoryFilter]);
+
+  const filteredMembers = useMemo(() => {
+    const searchText = search.trim().toLowerCase();
+    return members.filter((member) => {
+      const category = member.category?.trim() || '';
+      const matchesCategory = categoryFilter === 'all'
+        || (categoryFilter === 'none' ? category === '' : categoryFilter === `category:${category}`);
+      const matchesSearch = [
+        `${member.first_name} ${member.last_name}`,
+        `${member.last_name} ${member.first_name}`,
+        member.user_name,
+        member.email,
+        member.phone_number,
+      ].some((value) => value?.toLowerCase().includes(searchText));
+      return matchesCategory && matchesSearch;
+    });
+  }, [members, search, categoryFilter]);
+
+  const { pageSize, currentPage, totalPages, startIndex, pageItems: pageMembers, setPage, setPageSize } = usePagination(filteredMembers);
 
   const openDrawer = (member: Member | null) => {
     setEditing(member);
@@ -118,6 +148,22 @@ const AdminMembers: React.FC = () => {
             </button>}
           </div>
 
+          <TableFilters
+            id="members"
+            search={search}
+            searchLabel={t('adminMembers.searchLabel')}
+            searchPlaceholder={t('adminMembers.searchPlaceholder')}
+            onSearchChange={(value) => { setSearch(value); setPage(1); }}
+            filter={categoryFilter}
+            filterLabel={t('adminMembers.categoryFilter')}
+            filterOptions={[
+              { value: 'all', label: t('adminMembers.allCategories') },
+              { value: 'none', label: t('adminMembers.noCategory') },
+              ...categories.map((category) => ({ value: `category:${category}`, label: category })),
+            ]}
+            onFilterChange={(value) => { setCategoryFilter(value); setPage(1); }}
+          />
+
           {error && <div className="alert alert-danger">{error}</div>}
 
           {loading ? (
@@ -126,6 +172,7 @@ const AdminMembers: React.FC = () => {
               <span>{t('common.loading')}</span>
             </div>
           ) : (
+            <>
             <div className="table-responsive">
               <table className="table table-hover align-middle mb-0">
                 <thead className="table-light">
@@ -138,12 +185,14 @@ const AdminMembers: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {members.length === 0 && (
+                  {filteredMembers.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="text-center text-muted py-4">{t('adminMembers.empty')}</td>
+                      <td colSpan={5} className="text-center text-muted py-4">
+                        {t(members.length === 0 ? 'adminMembers.empty' : 'adminMembers.noMatch')}
+                      </td>
                     </tr>
                   )}
-                  {members.map((member) => (
+                  {pageMembers.map((member) => (
                     <tr key={member.id}>
                       <td>{member.last_name} {member.first_name}</td>
                       <td>{member.email}</td>
@@ -164,6 +213,20 @@ const AdminMembers: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              id="members"
+              pageSize={pageSize}
+              currentPage={currentPage}
+              totalPages={totalPages}
+              startIndex={startIndex}
+              total={filteredMembers.length}
+              pageSizeLabel={t('adminMembers.pageSize')}
+              summary="adminMembers.pageSummary"
+              navigationLabel={t('adminMembers.pagination')}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+            </>
           )}
         </div>
       </div>

@@ -5,6 +5,9 @@ import PageLayout from '../components/PageLayout';
 import { useAuth } from '../context/AuthContext';
 import DefaultAdminWarning from '../components/DefaultAdminWarning';
 import RightDrawer from '../components/RightDrawer';
+import TableFilters from '../components/TableFilters';
+import TablePagination from '../components/TablePagination';
+import { usePagination } from '../components/usePagination';
 import { getEndpoints } from '../services/endpoints/endpoints';
 import { authRequestOptions } from '../services/apiHelpers';
 import { useTranslation } from 'react-i18next';
@@ -35,7 +38,6 @@ type UpdateUserResponse = {
 type FilterValue = 'all' | 'active' | 'deactivated' | 'verified' | 'pending-verification' | 'member' | 'non-member' | 'admin' | 'content-manager' | 'community-manager' | 'pricing-manager';
 
 const FILTER_VALUES: FilterValue[] = ['all', 'active', 'deactivated', 'verified', 'pending-verification', 'member', 'non-member', 'admin', 'content-manager', 'community-manager', 'pricing-manager'];
-const PAGE_SIZES = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 
 const AdminUsers: React.FC = () => {
   const { user: currentUser, isDefaultAdminActive, setDefaultAdminActive, updateCurrentUserFlags } = useAuth();
@@ -47,8 +49,6 @@ const AdminUsers: React.FC = () => {
   const [notice, setNotice] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FilterValue>('all');
-  const [pageSize, setPageSize] = useState(10);
-  const [page, setPage] = useState(1);
   const [busyUserId, setBusyUserId] = useState<number | null>(null);
   const [editingUser, setEditingUser] = useState<UserRow | null>(null);
   const [editFlags, setEditFlags] = useState({
@@ -134,14 +134,7 @@ const AdminUsers: React.FC = () => {
     });
   }, [users, search, filter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const startIndex = (currentPage - 1) * pageSize;
-  const pageUsers = filteredUsers.slice(startIndex, startIndex + pageSize);
-
-  useEffect(() => {
-    setPage((previousPage) => Math.min(previousPage, totalPages));
-  }, [totalPages]);
+  const { pageSize, currentPage, totalPages, startIndex, pageItems: pageUsers, setPage, setPageSize } = usePagination(filteredUsers);
 
   const defaultAdminActiveFromUsers = useMemo(
     () => users.some((item) => item.id === 1 && !item.is_deactivated),
@@ -227,37 +220,17 @@ const AdminUsers: React.FC = () => {
                                       </button>
                                     </div>
 
-                                    <div className="row g-3 mb-4">
-                                      <div className="col-md-8">
-                                        <label className="form-label" htmlFor="user-search">{t('adminUsers.searchLabel')}</label>
-                                        <input
-                                          id="user-search"
-                                          className="form-control"
-                                          placeholder={t('adminUsers.searchPlaceholder')}
-                                          value={search}
-                                          onChange={(event) => {
-                                            setSearch(event.target.value);
-                                            setPage(1);
-                                          }}
-                                        />
-                                      </div>
-                                      <div className="col-md-4">
-                                        <label className="form-label" htmlFor="user-filter">{t('adminUsers.filter')}</label>
-                                        <select
-                                          id="user-filter"
-                                          className="form-select"
-                                          value={filter}
-                                          onChange={(event) => {
-                                            setFilter(event.target.value as FilterValue);
-                                            setPage(1);
-                                          }}
-                                        >
-                                          {FILTER_VALUES.map((value) => (
-                                            <option key={value} value={value}>{t(`adminUsers.filters.${value}`)}</option>
-                                          ))}
-                                        </select>
-                  </div>
-                </div>
+                <TableFilters
+                  id="user"
+                  search={search}
+                  searchLabel={t('adminUsers.searchLabel')}
+                  searchPlaceholder={t('adminUsers.searchPlaceholder')}
+                  onSearchChange={(value) => { setSearch(value); setPage(1); }}
+                  filter={filter}
+                  filterLabel={t('adminUsers.filter')}
+                  filterOptions={FILTER_VALUES.map((value) => ({ value, label: t(`adminUsers.filters.${value}`) }))}
+                  onFilterChange={(value) => { setFilter(value); setPage(1); }}
+                />
 
                 {error && <div className="alert alert-danger">{error}</div>}
                 {notice && <div className="alert alert-success">{notice}</div>}
@@ -350,44 +323,19 @@ const AdminUsers: React.FC = () => {
                       </tbody>
                     </table>
                   </div>
-                  <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3">
-                    <div className="d-flex align-items-center gap-2">
-                      <label htmlFor="users-page-size">{t('adminUsers.pageSize')}</label>
-                      <select
-                        id="users-page-size"
-                        className="form-select form-select-sm w-auto"
-                        value={pageSize}
-                        onChange={(event) => {
-                          setPageSize(Number(event.target.value));
-                          setPage(1);
-                        }}
-                      >
-                        {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
-                      </select>
-                    </div>
-                    <span aria-live="polite">
-                      {t('adminUsers.pageSummary', {
-                        start: filteredUsers.length === 0 ? 0 : startIndex + 1,
-                        end: Math.min(startIndex + pageSize, filteredUsers.length),
-                        total: filteredUsers.length,
-                      })}
-                    </span>
-                    <nav className="d-flex align-items-center gap-2" aria-label={t('adminUsers.pagination')}>
-                      <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setPage(1)} disabled={currentPage === 1}>
-                        {t('adminUsers.firstPage')}
-                      </button>
-                      <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1}>
-                        {t('adminUsers.previousPage')}
-                      </button>
-                      <span aria-live="polite">{t('adminUsers.pageNumber', { page: currentPage, total: totalPages })}</span>
-                      <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setPage(currentPage + 1)} disabled={currentPage === totalPages}>
-                        {t('adminUsers.nextPage')}
-                      </button>
-                      <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setPage(totalPages)} disabled={currentPage === totalPages}>
-                        {t('adminUsers.lastPage')}
-                      </button>
-                    </nav>
-                  </div>
+                  <TablePagination
+                    id="users"
+                    pageSize={pageSize}
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    startIndex={startIndex}
+                    total={filteredUsers.length}
+                    pageSizeLabel={t('adminUsers.pageSize')}
+                    summary="adminUsers.pageSummary"
+                    navigationLabel={t('adminUsers.pagination')}
+                    onPageChange={setPage}
+                    onPageSizeChange={setPageSize}
+                  />
                   </>
                 )}
               </div>

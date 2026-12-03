@@ -113,6 +113,8 @@ images remain public as before. User accounts are created through self-registrat
 The user register indicates whether each user has a member record. It supports
 search, role, status and membership filters, and pagination with
 10 to 100 users per page. Pagination is applied to the filtered results.
+The members table offers search by name, email or phone, a category filter
+(including members without a category), and the same pagination controls.
 Administrators and pricing managers can also view the read-only payments table
 and open a payment to see all of its transaction fields.
 

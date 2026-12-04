@@ -281,7 +281,7 @@ const Home: React.FC = () => {
                     {t('home.editProfile')}
                   </button>
                 </div>
-                <table className="table table-sm">
+                <table className="table table-sm home-profile-table">
                   <tbody>
                     <tr><td><strong>{t('home.name')}</strong></td><td>{user?.name}</td></tr>
                     <tr><td><strong>{t('home.email')}</strong></td><td>{user?.email}</td></tr>

@@ -351,6 +351,14 @@ const cs: typeof en = {
     deleteAllocationFailed: 'Smazání přidělení se nezdařilo.',
   },
   footer: { rights: 'Všechna práva vyhrazena.' },
+  helpDrawer: {
+    panel: 'Panel nápovědy',
+    title: 'Nápověda',
+    collapse: 'Sbalit panel nápovědy',
+    expand: 'Zobrazit panel nápovědy',
+    resize: 'Změnit šířku panelu nápovědy',
+    placeholder: 'Dokumentace nápovědy se zobrazí zde.',
+  },
   adminRoute: {
     title: 'Omlouváme se',
     noPermission: 'Nemáte oprávnění k přístupu na tuto stránku.',

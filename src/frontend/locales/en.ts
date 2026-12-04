@@ -349,6 +349,14 @@ const en = {
     deleteAllocationFailed: 'Failed to delete the allocation.',
   },
   footer: { rights: 'All rights reserved.' },
+  helpDrawer: {
+    panel: 'Help panel',
+    title: 'Help',
+    collapse: 'Collapse help panel',
+    expand: 'Show help panel',
+    resize: 'Resize help panel',
+    placeholder: 'Help documentation will appear here.',
+  },
   adminRoute: {
     title: 'Sorry',
     noPermission: "You don't have permission to access this page.",

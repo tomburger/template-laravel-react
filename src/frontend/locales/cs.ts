@@ -357,7 +357,7 @@ const cs: typeof en = {
     collapse: 'Sbalit panel nápovědy',
     expand: 'Zobrazit panel nápovědy',
     resize: 'Změnit šířku panelu nápovědy',
-    placeholder: 'Dokumentace nápovědy se zobrazí zde.',
+    ownershipRefreshFailed: 'Změna byla uložena, ale vaše vlastnictví se nepodařilo obnovit. Načtěte stránku znovu.',
   },
   adminRoute: {
     title: 'Omlouváme se',

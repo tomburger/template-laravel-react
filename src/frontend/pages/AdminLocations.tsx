@@ -9,7 +9,7 @@ import { getEndpoints } from '../services/endpoints/endpoints';
 import { Location, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
 
 const AdminLocations: React.FC = () => {
-  const { user } = useAuth();
+  const { user, refreshCurrentUserOwnership } = useAuth();
   const { t } = useTranslation();
   const { confirm, dialog } = useConfirm();
   const { listLocations, deleteLocation } = getEndpoints();
@@ -41,12 +41,21 @@ const AdminLocations: React.FC = () => {
     setDrawerOpen(true);
   };
 
+  const refreshAfterChange = async () => {
+    await load();
+    try {
+      await refreshCurrentUserOwnership();
+    } catch {
+      setError(t('helpDrawer.ownershipRefreshFailed'));
+    }
+  };
+
   const remove = async (location: Location) => {
     if (!(await confirm({ message: t('adminLocations.confirmDelete', { name: location.name }), confirmText: t('common.delete') }))) return;
     try {
       setError(null);
       await deleteLocation(location.id, authRequestOptions());
-      await load();
+      await refreshAfterChange();
     } catch (err) {
       setError(apiErrorMessage(err, t('adminLocations.deleteFailed')));
     }
@@ -129,7 +138,7 @@ const AdminLocations: React.FC = () => {
         <LocationEditDrawer
           location={editing}
           onClose={() => setDrawerOpen(false)}
-          onSaved={load}
+          onSaved={refreshAfterChange}
         />
       )}
       {dialog}

@@ -11,7 +11,7 @@ import { Location, Unit, apiErrorMessage, authRequestOptions } from '../services
 import { SHAPE_KINDS, ShapeKind, buildShape, insertShape } from './locationLayout/svgShapes';
 
 const AdminLocationLayout: React.FC = () => {
-  const { user } = useAuth();
+  const { user, refreshCurrentUserOwnership } = useAuth();
   const { t } = useTranslation();
   const { confirm, dialog } = useConfirm();
   const locationId = Number(useParams().locationId);
@@ -286,7 +286,14 @@ const AdminLocationLayout: React.FC = () => {
         <LocationEditDrawer
           location={location}
           onClose={() => setLocationDrawerOpen(false)}
-          onSaved={setLocation}
+          onSaved={async (savedLocation) => {
+            setLocation(savedLocation);
+            try {
+              await refreshCurrentUserOwnership();
+            } catch {
+              setError(t('helpDrawer.ownershipRefreshFailed'));
+            }
+          }}
         />
       )}
       {dialog}

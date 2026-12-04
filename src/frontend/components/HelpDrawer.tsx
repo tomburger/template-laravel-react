@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import MarkdownViewer from './MarkdownViewer';
+import { getHelpContent } from './helpContent';
 
 const DEFAULT_WIDTH = 320;
 const MIN_WIDTH = 240;
@@ -10,7 +13,10 @@ const MIN_CONTENT_WIDTH = 240;
 const COLLAPSE_BREAKPOINT = 1280;
 
 const HelpDrawer: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { pathname } = useLocation();
+  const { user, isAuthenticated } = useAuth();
+  const content = getHelpContent(pathname, i18n.resolvedLanguage ?? i18n.language, isAuthenticated ? user : null);
   const [isOpen, setIsOpen] = useState(false);
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [isResizing, setIsResizing] = useState(false);
@@ -86,7 +92,7 @@ const HelpDrawer: React.FC = () => {
                 </button>
               </header>
               <div className="help-drawer__body">
-                <MarkdownViewer content={t('helpDrawer.placeholder')} />
+                <MarkdownViewer content={content} />
               </div>
             </section>
             <div

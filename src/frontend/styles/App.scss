@@ -125,6 +125,10 @@
   overflow-wrap: anywhere;
 }
 
+.help-drawer .markdown-viewer h1 {
+  font-size: min(calc(1.3rem + 0.6vw), 1.75rem);
+}
+
 .markdown-viewer > :last-child {
   margin-bottom: 0;
 }

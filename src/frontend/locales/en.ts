@@ -355,7 +355,7 @@ const en = {
     collapse: 'Collapse help panel',
     expand: 'Show help panel',
     resize: 'Resize help panel',
-    placeholder: 'Help documentation will appear here.',
+    ownershipRefreshFailed: 'The change was saved, but your ownership could not be refreshed. Reload the page.',
   },
   adminRoute: {
     title: 'Sorry',

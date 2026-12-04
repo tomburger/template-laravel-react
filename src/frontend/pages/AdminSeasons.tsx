@@ -16,7 +16,7 @@ const emptyForm: { name: string; variable_symbol_code: string; start_date: strin
 };
 
 const AdminSeasons: React.FC = () => {
-  const { user } = useAuth();
+  const { user, refreshCurrentUserOwnership } = useAuth();
   const { t, i18n } = useTranslation();
   const { confirm, dialog } = useConfirm();
   const { listSeasons, createSeason, updateSeason, deleteSeason } = getEndpoints();
@@ -63,6 +63,15 @@ const AdminSeasons: React.FC = () => {
     setDrawerOpen(true);
   };
 
+  const refreshAfterChange = async () => {
+    await load();
+    try {
+      await refreshCurrentUserOwnership();
+    } catch {
+      setError(t('helpDrawer.ownershipRefreshFailed'));
+    }
+  };
+
   const save = async () => {
     const data: CreateSeasonBody & Partial<OwnerInput> & { variable_symbol_code: string | null } = {
       name: form.name.trim(), variable_symbol_code: form.variable_symbol_code || null, start_date: form.start_date, end_date: form.end_date, status: form.status,
@@ -87,7 +96,7 @@ const AdminSeasons: React.FC = () => {
         }
       }
       setDrawerOpen(false);
-      await load();
+      await refreshAfterChange();
     } catch (err) {
       setFormError(axios.isAxiosError(err) && err.response?.data?.errors?.variable_symbol_code
         ? t('adminSeasons.codeTaken')
@@ -102,7 +111,7 @@ const AdminSeasons: React.FC = () => {
     try {
       setError(null);
       await deleteSeason(season.id, authRequestOptions());
-      await load();
+      await refreshAfterChange();
     } catch (err) {
       setError(apiErrorMessage(err, t('adminSeasons.deleteFailed')));
     }

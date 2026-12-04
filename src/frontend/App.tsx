@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 import PublicRoute from './components/PublicRoute';
+import PublicPageLayout from './components/PublicPageLayout';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import VerifyEmail from './pages/VerifyEmail';
@@ -28,12 +29,12 @@ function App() {
       <AuthProvider>
         <Routes>
           {/* Public routes */}
-          <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
-          <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
-          <Route path="/verify-email" element={<PublicRoute><VerifyEmail /></PublicRoute>} />
-          <Route path="/resend-verification" element={<PublicRoute><ResendVerification /></PublicRoute>} />
-          <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
-          <Route path="/reset-password" element={<PublicRoute><ResetPassword /></PublicRoute>} />
+          <Route path="/login" element={<PublicRoute><PublicPageLayout><Login /></PublicPageLayout></PublicRoute>} />
+          <Route path="/register" element={<PublicRoute><PublicPageLayout><Register /></PublicPageLayout></PublicRoute>} />
+          <Route path="/verify-email" element={<PublicRoute><PublicPageLayout><VerifyEmail /></PublicPageLayout></PublicRoute>} />
+          <Route path="/resend-verification" element={<PublicRoute><PublicPageLayout><ResendVerification /></PublicPageLayout></PublicRoute>} />
+          <Route path="/forgot-password" element={<PublicRoute><PublicPageLayout><ForgotPassword /></PublicPageLayout></PublicRoute>} />
+          <Route path="/reset-password" element={<PublicRoute><PublicPageLayout><ResetPassword /></PublicPageLayout></PublicRoute>} />
 
           {/* Protected routes */}
           <Route

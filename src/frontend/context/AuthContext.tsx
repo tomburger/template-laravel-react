@@ -27,6 +27,7 @@ interface AuthContextType {
   setDefaultAdminActive: (isActive: boolean) => void;
   updateCurrentUserFlags: (flags: Pick<User, 'id' | 'is_admin' | 'is_content_manager' | 'is_community_manager' | 'is_pricing_manager' | 'is_deactivated'>) => void;
   updateCurrentUserName: (name: string) => void;
+  refreshCurrentUserOwnership: () => Promise<void>;
   isAuthenticated: boolean;
   loading: boolean;
   error: string | null;
@@ -229,6 +230,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser((current) => current ? { ...current, name } : current);
   };
 
+  const refreshCurrentUserOwnership = async () => {
+    const response = await apiClient.get<{ user: User }>('/user');
+    const refreshed = response.data.user;
+    setUser((current) => current?.id === refreshed.id
+      ? { ...current, is_location_owner: refreshed.is_location_owner, is_season_owner: refreshed.is_season_owner }
+      : current);
+  };
+
   // The user's saved language takes precedence once logged in
   useEffect(() => {
     if (isAuthenticated && isSupportedLanguage(user?.language)) {
@@ -260,6 +269,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setDefaultAdminActive: setIsDefaultAdminActive,
     updateCurrentUserFlags,
     updateCurrentUserName,
+    refreshCurrentUserOwnership,
     isAuthenticated,
     loading,
     error,

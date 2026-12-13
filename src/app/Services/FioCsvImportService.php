@@ -101,6 +101,7 @@ class FioCsvImportService
         }
 
         return DB::transaction(function () use ($header, $rows) {
+            PaymentProcessingLock::acquire();
             $result = ['imported' => 0, 'duplicates' => 0, 'errors' => []];
             foreach ($rows as $row) {
                 try {

@@ -12,11 +12,19 @@ interface Props {
   onChanged: () => void;
 }
 
+type ExpiryPreview = {
+  enabled: boolean;
+  unchecked_payments: number;
+  allocations: { id: number; member_name: string; unit_code: string; location_name: string; created_at: string }[];
+};
+
 const AllocationBulkActions: React.FC<Props> = ({ seasonId, seasons, allocations, onChanged }) => {
   const { t } = useTranslation();
   const { confirm, dialog } = useConfirm();
   const [busy, setBusy] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
+  const [expiryOpen, setExpiryOpen] = useState(false);
+  const [preview, setPreview] = useState<ExpiryPreview | null>(null);
   const [sourceId, setSourceId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
@@ -88,6 +96,44 @@ const AllocationBulkActions: React.FC<Props> = ({ seasonId, seasons, allocations
     }
   };
 
+  const loadExpiry = async () => {
+    setExpiryOpen(true);
+    setPreview(null);
+    setError(null);
+    setResult(null);
+    setBusy(true);
+    try {
+      const response = await axios.get<ExpiryPreview>(`/api/seasons/${seasonId}/allocation-expiry`, authRequestOptions());
+      setPreview(response.data);
+    } catch (err) {
+      setError(apiErrorMessage(err, t('adminSeasonDashboard.expiryFailed')));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const expire = async () => {
+    if (busy || !preview?.enabled || preview.unchecked_payments || !preview.allocations.length) return;
+    try {
+      setBusy(true);
+      setError(null);
+      const response = await axios.post<{ cancelled: number }>(`/api/seasons/${seasonId}/allocation-expiry`, {
+        allocation_ids: preview.allocations.map((item) => item.id),
+      }, authRequestOptions());
+      setResult(t('adminSeasonDashboard.expiryResult', response.data));
+      setExpiryOpen(false);
+      onChanged();
+    } catch (err) {
+      const code = axios.isAxiosError(err) ? err.response?.data?.code : null;
+      setError(code === 'unchecked_payments' ? t('adminSeasonDashboard.expiryBlocked')
+        : code === 'preview_changed' || code === 'expiry_disabled' ? t('adminSeasonDashboard.expiryChanged')
+        : apiErrorMessage(err, t('adminSeasonDashboard.expiryFailed')));
+      setPreview(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div>
       <div className="d-flex flex-wrap gap-2">
@@ -100,9 +146,35 @@ const AllocationBulkActions: React.FC<Props> = ({ seasonId, seasons, allocations
         <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => { setSourceId(''); setError(null); setCopyOpen(true); }} disabled={busy || !allocations}>
           {t('adminSeasonDashboard.copyAllocations')}
         </button>
+        <button type="button" className="btn btn-sm btn-outline-danger" onClick={loadExpiry} disabled={busy}>
+          {t('adminSeasonDashboard.expiryAction')}
+        </button>
       </div>
       {result && <div className="alert alert-success mt-3 mb-0" role="status">{result}</div>}
-      {error && !copyOpen && <div className="alert alert-danger mt-3 mb-0" role="alert">{error}</div>}
+      {error && !copyOpen && !expiryOpen && <div className="alert alert-danger mt-3 mb-0" role="alert">{error}</div>}
+      <RightDrawer
+        isOpen={expiryOpen}
+        onClose={() => setExpiryOpen(false)}
+        title={t('adminSeasonDashboard.expiryAction')}
+        ariaLabel={t('adminSeasonDashboard.expiryAction')}
+        closeText={t('adminUsers.close')}
+        disableClose={busy}
+        footer={
+          <div className="d-flex justify-content-end gap-2">
+            <button type="button" className="btn btn-outline-secondary" onClick={() => setExpiryOpen(false)} disabled={busy}>{t('adminUsers.cancel')}</button>
+            <button type="button" className="btn btn-danger" onClick={expire} disabled={busy || !preview?.enabled || !!preview.unchecked_payments || !preview.allocations.length}>{t('adminSeasonDashboard.expiryConfirm')}</button>
+          </div>
+        }
+      >
+        {busy && <div role="status">{t('common.loading')}</div>}
+        {error && <div className="alert alert-danger" role="alert">{error} <button type="button" className="btn btn-sm btn-outline-danger" onClick={loadExpiry}>{t('home.retry')}</button></div>}
+        {preview && !preview.enabled && <p>{t('adminSeasonDashboard.expiryDisabled')}</p>}
+        {preview && preview.unchecked_payments > 0 && <div className="alert alert-warning" role="alert">{t('adminSeasonDashboard.expiryBlocked')}</div>}
+        {preview?.enabled && <>
+          <p>{t('adminSeasonDashboard.expiryPreview', { count: preview.allocations.length })}</p>
+          <ul>{preview.allocations.map((item) => <li key={item.id}>{item.member_name} — {item.location_name}: {item.unit_code} ({new Date(item.created_at).toLocaleString()})</li>)}</ul>
+        </>}
+      </RightDrawer>
       <RightDrawer
         isOpen={copyOpen}
         onClose={() => setCopyOpen(false)}

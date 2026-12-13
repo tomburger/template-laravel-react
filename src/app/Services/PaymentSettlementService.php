@@ -12,9 +12,7 @@ class PaymentSettlementService
     public function settle(): array
     {
         return DB::transaction(function () {
-            if (DB::connection()->getDriverName() === 'sqlite') {
-                DB::table('payments')->where('id', -1)->update(['id' => DB::raw('id')]);
-            }
+            PaymentProcessingLock::acquire();
 
             $payments = DB::table('payments')->orderBy('id')->lockForUpdate()->get();
             $allocations = Allocation::orderBy('id')->lockForUpdate()->get();
@@ -108,6 +106,12 @@ class PaymentSettlementService
                     $allocation->update(['status' => Allocation::STATUS_CONFIRMED]);
                     $result['confirmed']++;
                 }
+            }
+
+            foreach ($payments->pluck('id')->chunk(500) as $ids) {
+                DB::table('payments')->whereIn('id', $ids)
+                    ->where('source', 'bank')->whereNull('settlement_checked_at')
+                    ->update(['settlement_checked_at' => now()]);
             }
 
             return $result;

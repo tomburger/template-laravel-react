@@ -39,7 +39,7 @@ export type UserOption = { id: number; name: string; email: string };
 export type OwnerInput = { owner_ids: number[] };
 export const SEASON_STATUSES = ['preparation', 'reserved', 'open', 'closed'] as const;
 export type SeasonStatus = typeof SEASON_STATUSES[number];
-export type Season = { id: number; name: string; variable_symbol_code: string | null; start_date: string; end_date: string; status: SeasonStatus; owners: UserOption[] };
+export type Season = { id: number; name: string; variable_symbol_code: string | null; start_date: string; end_date: string; status: SeasonStatus; owners: UserOption[]; allocation_expiry_days: number | null };
 export type PricingRule = {
   id: number;
   season_id: number | null;

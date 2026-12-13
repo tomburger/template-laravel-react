@@ -220,6 +220,14 @@ smaller than one cent remain unused. Pending allocations become confirmed only
 when fully covered, while paid allocations are never downgraded. Allocations
 with settlements cannot be deleted.
 
+Season owners may configure a manual expiry deadline in days. After that many
+elapsed 24-hour periods, they can preview and cancel pending allocations without
+settlements from the season dashboard; partially paid, confirmed and paid
+allocations are retained. Nothing expires automatically. Expiry is blocked
+globally until settlement has examined every imported bank payment, including
+payments imported before this feature was installed. An examined payment need
+not be matched; review settlement results for unmatched or ambiguous payments.
+
 For local development only (`APP_ENV=local`), administrators and pricing managers
 can download an example Fio-compatible CSV from `GET /api/payments/example-csv`:
 

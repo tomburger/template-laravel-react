@@ -11,8 +11,8 @@ import { getEndpoints } from '../services/endpoints/endpoints';
 import { SEASON_STATUSES, OwnerInput, Season, SeasonStatus, UserOption, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
 import type { CreateSeasonBody } from '../services/api.schemas';
 
-const emptyForm: { name: string; variable_symbol_code: string; start_date: string; end_date: string; status: SeasonStatus; copy_from_season_id: string } = {
-  name: '', variable_symbol_code: '', start_date: '', end_date: '', status: 'preparation', copy_from_season_id: '',
+const emptyForm: { name: string; variable_symbol_code: string; start_date: string; end_date: string; status: SeasonStatus; copy_from_season_id: string; allocation_expiry_days: string } = {
+  name: '', variable_symbol_code: '', start_date: '', end_date: '', status: 'preparation', copy_from_season_id: '', allocation_expiry_days: '',
 };
 
 const AdminSeasons: React.FC = () => {
@@ -55,7 +55,7 @@ const AdminSeasons: React.FC = () => {
     setEditing(season);
     setForm(
       season
-        ? { name: season.name, variable_symbol_code: season.variable_symbol_code ?? '', start_date: season.start_date, end_date: season.end_date, status: season.status, copy_from_season_id: '' }
+        ? { name: season.name, variable_symbol_code: season.variable_symbol_code ?? '', start_date: season.start_date, end_date: season.end_date, status: season.status, copy_from_season_id: '', allocation_expiry_days: season.allocation_expiry_days?.toString() ?? '' }
         : emptyForm
     );
     setOwners(season?.owners ?? []);
@@ -73,8 +73,9 @@ const AdminSeasons: React.FC = () => {
   };
 
   const save = async () => {
-    const data: CreateSeasonBody & Partial<OwnerInput> & { variable_symbol_code: string | null } = {
+    const data: CreateSeasonBody & Partial<OwnerInput> & { variable_symbol_code: string | null; allocation_expiry_days: number | null } = {
       name: form.name.trim(), variable_symbol_code: form.variable_symbol_code || null, start_date: form.start_date, end_date: form.end_date, status: form.status,
+      allocation_expiry_days: form.allocation_expiry_days ? Number(form.allocation_expiry_days) : null,
       ...(user?.is_content_manager ? { owner_ids: owners.map((owner) => owner.id) } : {}),
     };
     try {
@@ -118,7 +119,8 @@ const AdminSeasons: React.FC = () => {
   };
 
   const validCode = /^[0-9]{2}$/.test(form.variable_symbol_code) || (!!editing && form.variable_symbol_code === '');
-  const canSave = form.name.trim() !== '' && validCode && form.start_date !== '' && form.end_date !== '' && (!user?.is_content_manager || owners.length > 0);
+  const validExpiry = form.allocation_expiry_days === '' || (/^[0-9]+$/.test(form.allocation_expiry_days) && Number(form.allocation_expiry_days) >= 1 && Number(form.allocation_expiry_days) <= 3650);
+  const canSave = form.name.trim() !== '' && validCode && validExpiry && form.start_date !== '' && form.end_date !== '' && (!user?.is_content_manager || owners.length > 0);
   const filteredSeasons = seasons.filter((season) => statusFilter === 'all' || season.status === statusFilter);
 
   return (
@@ -253,6 +255,11 @@ const AdminSeasons: React.FC = () => {
         <div className="mb-3">
           <label className="form-label" htmlFor="season-end">{t('adminSeasons.endDate')}</label>
           <input id="season-end" type="date" className="form-control" value={form.end_date} min={form.start_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
+        </div>
+        <div className="mb-3">
+          <label className="form-label" htmlFor="season-expiry">{t('adminSeasons.expiryDays')}</label>
+          <input id="season-expiry" type="number" min="1" max="3650" step="1" className="form-control" value={form.allocation_expiry_days} onChange={(e) => setForm({ ...form, allocation_expiry_days: e.target.value })} aria-describedby="season-expiry-help" />
+          <div id="season-expiry-help" className="form-text">{t('adminSeasons.expiryHelp')}</div>
         </div>
         <div className="mb-3">
           <label className="form-label" htmlFor="season-status">{t('adminSeasons.status')}</label>

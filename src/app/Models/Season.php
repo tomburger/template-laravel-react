@@ -17,7 +17,7 @@ class Season extends Model
 
     protected $attributes = ['status' => self::STATUS_PREPARATION];
 
-    protected $fillable = ['name', 'start_date', 'end_date', 'status', 'variable_symbol_code'];
+    protected $fillable = ['name', 'start_date', 'end_date', 'status', 'variable_symbol_code', 'allocation_expiry_days'];
 
     public function owners(): BelongsToMany
     {
@@ -44,6 +44,7 @@ class Season extends Model
         return [
             'start_date' => 'date:Y-m-d',
             'end_date' => 'date:Y-m-d',
+            'allocation_expiry_days' => 'integer',
         ];
     }
 }

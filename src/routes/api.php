@@ -9,6 +9,7 @@ use App\Http\Controllers\MemberAllocationController;
 use App\Http\Controllers\MemberSeasonController;
 use App\Http\Controllers\MemberUnitSelectionController;
 use App\Http\Controllers\AllocationController;
+use App\Http\Controllers\AllocationExpiryController;
 use App\Http\Controllers\PricingRuleController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
@@ -83,6 +84,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::delete('/seasons/{season}/allocations', [AllocationController::class, 'destroyEligible'])->middleware('management_access:own-season');
     Route::post('/seasons/{season}/allocations/recalculate', [AllocationController::class, 'recalculate'])->middleware('management_access:own-season');
     Route::post('/seasons/{season}/allocations/copy', [AllocationController::class, 'copy'])->middleware('management_access:own-season');
+    Route::get('/seasons/{season}/allocation-expiry', [AllocationExpiryController::class, 'preview'])->middleware('management_access:own-season');
+    Route::post('/seasons/{season}/allocation-expiry', [AllocationExpiryController::class, 'expire'])->middleware('management_access:own-season');
     Route::get('/allocations/{allocation}/price', [AllocationController::class, 'previewPrice'])->middleware('management_access:own-allocation');
     Route::put('/allocations/{allocation}', [AllocationController::class, 'update'])->middleware('management_access:own-allocation');
     Route::put('/allocations/{allocation}/status', [AllocationController::class, 'updateStatus'])->middleware('management_access:own-allocation');

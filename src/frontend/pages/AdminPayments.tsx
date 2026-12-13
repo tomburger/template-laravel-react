@@ -2,15 +2,25 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import PageLayout from '../components/PageLayout';
+import PaymentAllocations from '../components/PaymentAllocations';
+import TableFilters from '../components/TableFilters';
+import TablePagination from '../components/TablePagination';
 import { useConfirm } from '../components/useConfirm';
 import { apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
-import type { Payment } from '../services/apiHelpers';
+import type { PaymentWithSettlements } from '../services/apiHelpers';
 import { getEndpoints } from '../services/endpoints/endpoints';
 
 const AdminPayments: React.FC = () => {
   const { t } = useTranslation();
   const { confirm, dialog } = useConfirm();
-  const [payments, setPayments] = useState<Payment[]>([]);
+  const [payments, setPayments] = useState<PaymentWithSettlements[]>([]);
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [allocationStatus, setAllocationStatus] = useState('all');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
@@ -26,6 +36,11 @@ const AdminPayments: React.FC = () => {
     settled: number; confirmed: number; unmatched: number; ambiguous: number;
     cancelled: number; ineligible: number; fully_used: number; fully_covered: number; remaining: number;
   } | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const settle = async () => {
     if (settling || importing || loading) return;
@@ -72,11 +87,25 @@ const AdminPayments: React.FC = () => {
       try {
         setLoading(true);
         setError(null);
-        const response = await getEndpoints().listPayments<{ data: { payments: Payment[] } }>({
+        const response = await getEndpoints().listPayments<{ data: {
+          payments: PaymentWithSettlements[];
+          pagination: { page: number; total: number; last_page: number };
+        } }>({
           ...authRequestOptions(),
           signal: controller.signal,
+          params: {
+            page,
+            per_page: pageSize,
+            ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
+            ...(allocationStatus !== 'all' ? { allocation_status: allocationStatus } : {}),
+          },
         });
-        if (!controller.signal.aborted) setPayments(response.data.payments);
+        if (!controller.signal.aborted) {
+          setPayments(response.data.payments);
+          setPage(response.data.pagination.page);
+          setTotal(response.data.pagination.total);
+          setTotalPages(response.data.pagination.last_page);
+        }
       } catch (err) {
         if (!controller.signal.aborted) setError(apiErrorMessage(err, t('adminPayments.loadFailed')));
       } finally {
@@ -86,7 +115,7 @@ const AdminPayments: React.FC = () => {
 
     void load();
     return () => controller.abort();
-  }, [refresh]);
+  }, [refresh, page, pageSize, debouncedSearch, allocationStatus]);
 
   return (
     <PageLayout mainClassName="flex-grow-1 container-fluid my-2">
@@ -123,10 +152,28 @@ const AdminPayments: React.FC = () => {
           </div>
           {settleError && <div className="alert alert-danger" role="alert">{settleError}</div>}
           {result && <div className="alert alert-info" role="status">{t('adminPayments.settleResult', result)}</div>}
+          <TableFilters
+            id="payments"
+            search={search}
+            searchLabel={t('adminPayments.searchLabel')}
+            searchPlaceholder={t('adminPayments.searchPlaceholder')}
+            onSearchChange={(value) => { setSearch(value); setPage(1); }}
+            filter={allocationStatus}
+            filterLabel={t('adminPayments.allocationStatusFilter')}
+            filterOptions={[
+              { value: 'all', label: t('adminPayments.allStatuses') },
+              { value: 'unlinked', label: t('adminPayments.unlinked') },
+              ...(['pending', 'confirmed', 'paid', 'cancelled'] as const).map((status) => ({
+                value: status, label: t(`adminSeasonDetail.statuses.${status}`),
+              })),
+            ]}
+            onFilterChange={(value) => { setAllocationStatus(value); setPage(1); }}
+          />
           {error && <div className="alert alert-danger" role="alert">{error}</div>}
           {loading ? (
             <div role="status">{t('common.loading')}</div>
           ) : !error && (
+            <>
             <div className="table-responsive">
               <table className="table table-hover align-middle mb-0">
                 <thead className="table-light">
@@ -137,11 +184,12 @@ const AdminPayments: React.FC = () => {
                     <th scope="col">{t('adminPayments.columns.variable_symbol')}</th>
                     <th scope="col">{t('adminPayments.columns.user_identification')}</th>
                     <th scope="col">{t('adminPayments.columns.message')}</th>
+                    <th scope="col">{t('adminPayments.linkedAllocations')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {payments.length === 0 && (
-                    <tr><td colSpan={6} className="text-center text-muted py-4">{t('adminPayments.empty')}</td></tr>
+                    <tr><td colSpan={7} className="text-center text-muted py-4">{t(search.trim() || allocationStatus !== 'all' ? 'adminPayments.noMatch' : 'adminPayments.empty')}</td></tr>
                   )}
                   {payments.map((payment) => (
                     <tr key={payment.id}>
@@ -151,11 +199,26 @@ const AdminPayments: React.FC = () => {
                       <td>{payment.variable_symbol ?? '—'}</td>
                       <td>{payment.user_identification ?? '—'}</td>
                       <td>{payment.message ?? '—'}</td>
+                      <td><PaymentAllocations settlements={payment.settlements} /></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              id="payments"
+              pageSize={pageSize}
+              currentPage={page}
+              totalPages={totalPages}
+              startIndex={(page - 1) * pageSize}
+              total={total}
+              pageSizeLabel={t('adminPayments.pageSize')}
+              summary="adminPayments.pageSummary"
+              navigationLabel={t('adminPayments.pagination')}
+              onPageChange={setPage}
+              onPageSizeChange={(size) => { setPageSize(size); setPage(1); }}
+            />
+            </>
           )}
         </div>
       </div>

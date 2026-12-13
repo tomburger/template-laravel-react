@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import PageLayout from '../components/PageLayout';
+import PaymentAllocations from '../components/PaymentAllocations';
 import { apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
-import type { Payment } from '../services/apiHelpers';
+import type { Payment, PaymentWithSettlements } from '../services/apiHelpers';
 import { getEndpoints } from '../services/endpoints/endpoints';
 
 const fields: (keyof Payment)[] = [
@@ -18,7 +19,7 @@ const fields: (keyof Payment)[] = [
 const AdminPaymentDetail: React.FC = () => {
   const { paymentId } = useParams<{ paymentId: string }>();
   const { t } = useTranslation();
-  const [payment, setPayment] = useState<Payment | null>(null);
+  const [payment, setPayment] = useState<PaymentWithSettlements | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
@@ -35,7 +36,7 @@ const AdminPaymentDetail: React.FC = () => {
           setError(t('adminPayments.invalidPayment'));
           return;
         }
-        const response = await getEndpoints().showPaymentDetails<{ data: { payment: Payment } }>(
+        const response = await getEndpoints().showPaymentDetails<{ data: { payment: PaymentWithSettlements } }>(
           id,
           { ...authRequestOptions(), signal: controller.signal },
         );
@@ -74,6 +75,8 @@ const AdminPaymentDetail: React.FC = () => {
                   <dd className="col-sm-8 text-break">{payment[field] ?? '—'}</dd>
                 </React.Fragment>
               ))}
+              <dt className="col-sm-4">{t('adminPayments.linkedAllocations')}</dt>
+              <dd className="col-sm-8"><PaymentAllocations settlements={payment.settlements} /></dd>
             </dl>
           )}
         </div>

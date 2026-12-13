@@ -76,6 +76,17 @@ export type Payment = {
   created_at: string | null;
   updated_at: string | null;
 };
+export type PaymentSettlement = {
+  allocation_id: number;
+  amount: string;
+  status: AllocationStatus;
+  first_name: string;
+  last_name: string;
+  season_name: string;
+  location_name: string;
+  unit_code: string;
+};
+export type PaymentWithSettlements = Payment & { settlements: PaymentSettlement[] };
 export type MemberEnrollment = {
   id: number;
   season_id: number;

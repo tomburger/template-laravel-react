@@ -115,8 +115,12 @@ search, role, status and membership filters, and pagination with
 10 to 100 users per page. Pagination is applied to the filtered results.
 The members table offers search by name, email or phone, a category filter
 (including members without a category), and the same pagination controls.
-Administrators and pricing managers can also view the read-only payments table
-and open a payment to see all of its transaction fields.
+Administrators and pricing managers can search and paginate the payments table,
+filter it by linked allocation status or unlinked payments, and open a payment
+to see all of its transaction fields. Only actual settlements are shown as
+links; an unlinked payment may still have a possible variable-symbol match.
+Linked allocations show their member, season, location, unit, current status
+and amount applied from that payment.
 
 Authenticated users can edit their own display name and create or update their
 own member details from the dashboard. Member categories remain

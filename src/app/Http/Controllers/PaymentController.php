@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Allocation;
 use App\Services\ExamplePaymentCsvService;
 use App\Services\FioCsvImportService;
 use App\Services\PaymentSettlementService;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 class PaymentController extends Controller
@@ -26,18 +30,105 @@ class PaymentController extends Controller
      *
      * @endpoint
      * @authenticated
+     * @queryParam page integer Page number, starting at 1.
+     * @queryParam per_page integer Page size from 10 to 100, in increments of 10.
+     * @queryParam search string Search transaction fields or linked members and units.
+     * @queryParam allocation_status string Filter by linked allocation status, or unlinked.
      * @responseField payments object[] Payments, newest transaction first.
+     * @responseField pagination object Filtered result count and current page.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $payments = DB::table('payments')
-            ->select(self::COLUMNS)
-            ->orderByDesc('paid_at')
-            ->orderByDesc('id')
-            ->get()
-            ->map(fn (\stdClass $payment) => $this->present($payment));
+        $data = $request->validate([
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', Rule::in(range(10, 100, 10))],
+            'search' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'allocation_status' => ['sometimes', Rule::in([...Allocation::STATUSES, 'unlinked'])],
+        ]);
+        $query = DB::table('payments');
+        $search = trim($data['search'] ?? '');
+        $status = $data['allocation_status'] ?? null;
+        if ($status === 'unlinked') {
+            $query->whereNotExists(fn (Builder $linked) => $linked->selectRaw('1')->from('settlements')
+                ->whereColumn('settlements.payment_id', 'payments.id'));
+        } elseif ($status !== null) {
+            $query->whereExists(fn (Builder $linked) => $linked->selectRaw('1')->from('settlements')
+                ->join('allocations', 'allocations.id', '=', 'settlements.allocation_id')
+                ->whereColumn('settlements.payment_id', 'payments.id')
+                ->where('allocations.status', $status));
+        }
 
-        return response()->json(['payments' => $payments]);
+        $perPage = (int) ($data['per_page'] ?? 10);
+        $requestedPage = (int) ($data['page'] ?? 1);
+        $query->select(self::COLUMNS)
+            ->orderByDesc('paid_at')
+            ->orderByDesc('id');
+
+        if ($search === '') {
+            $total = (clone $query)->count();
+            $lastPage = max(1, (int) ceil($total / $perPage));
+            $page = min($requestedPage, $lastPage);
+            $payments = $this->present($query->offset(($page - 1) * $perPage)->limit($perPage)->get());
+        } else {
+            [$payments, $total, $page, $lastPage] = $this->searchPayments($query, $search, $requestedPage, $perPage);
+        }
+
+        return response()->json([
+            'payments' => $payments,
+            'pagination' => ['page' => $page, 'per_page' => $perPage, 'total' => $total, 'last_page' => $lastPage],
+        ]);
+    }
+
+    private function searchPayments(Builder $query, string $search, int $requestedPage, int $perPage): array
+    {
+        $total = 0;
+        $pageItems = [];
+        $lastItems = [];
+        $start = ($requestedPage - 1) * $perPage;
+
+        $query->chunk(200, function (Collection $chunk) use ($search, $start, $perPage, &$total, &$pageItems, &$lastItems) {
+            foreach ($this->present($chunk) as $payment) {
+                if (! $this->matchesSearch($payment, $search)) {
+                    continue;
+                }
+                if ($total >= $start && $total - $start < $perPage) {
+                    $pageItems[] = $payment;
+                }
+                $lastItems[] = $payment;
+                if (count($lastItems) > $perPage) {
+                    array_shift($lastItems);
+                }
+                $total++;
+            }
+        });
+
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $page = min($requestedPage, $lastPage);
+        if ($requestedPage > $lastPage) {
+            $pageItems = array_slice($lastItems, -($total % $perPage ?: $perPage));
+        }
+
+        return [collect($pageItems), $total, $page, $lastPage];
+    }
+
+    private function matchesSearch(\stdClass $payment, string $search): bool
+    {
+        $values = [
+            $payment->external_id, $payment->variable_symbol, $payment->counterparty_account,
+            $payment->counterparty_name, $payment->user_identification, $payment->message,
+        ];
+        foreach ($payment->settlements as $settlement) {
+            array_push($values, $settlement->first_name, $settlement->last_name, $settlement->unit_code,
+                $settlement->location_name, $settlement->season_name);
+        }
+
+        foreach ($values as $value) {
+            if ($value !== null && mb_stripos($value, $search) !== false) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -52,7 +143,7 @@ class PaymentController extends Controller
     {
         $record = DB::table('payments')->select(self::COLUMNS)->where('id', $payment)->firstOrFail();
 
-        return response()->json(['payment' => $this->present($record)]);
+        return response()->json(['payment' => $this->present(collect([$record]))->first()]);
     }
 
     /**
@@ -118,10 +209,41 @@ class PaymentController extends Controller
         ]);
     }
 
-    private function present(\stdClass $payment): \stdClass
+    private function settlementQuery(Builder $query): Builder
     {
-        $payment->amount = (string) $payment->amount;
+        return $query->selectRaw('1')->from('settlements')
+            ->join('allocations', 'allocations.id', '=', 'settlements.allocation_id')
+            ->join('member_season', 'member_season.id', '=', 'allocations.member_season_id')
+            ->join('members', 'members.id', '=', 'member_season.member_id')
+            ->join('seasons', 'seasons.id', '=', 'member_season.season_id')
+            ->join('unit_season', 'unit_season.id', '=', 'allocations.unit_season_id')
+            ->join('units', 'units.id', '=', 'unit_season.unit_id')
+            ->join('locations', 'locations.id', '=', 'units.location_id');
+    }
 
-        return $payment;
+    private function present(Collection $payments): Collection
+    {
+        $settlements = $this->settlementQuery(DB::query())
+            ->select([
+                'settlements.payment_id', 'settlements.allocation_id', 'settlements.amount',
+                'allocations.status', 'members.first_name', 'members.last_name',
+                'seasons.name as season_name', 'locations.name as location_name', 'units.code as unit_code',
+            ])
+            ->whereIn('settlements.payment_id', $payments->pluck('id'))
+            ->orderBy('settlements.id')
+            ->get()
+            ->groupBy('payment_id');
+
+        return $payments->map(function (\stdClass $payment) use ($settlements) {
+            $payment->amount = (string) $payment->amount;
+            $payment->settlements = ($settlements->get($payment->id) ?? collect())->map(function (\stdClass $settlement) {
+                unset($settlement->payment_id);
+                $settlement->amount = (string) $settlement->amount;
+
+                return $settlement;
+            })->values();
+
+            return $payment;
+        });
     }
 }

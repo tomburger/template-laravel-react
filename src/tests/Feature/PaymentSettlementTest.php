@@ -229,4 +229,84 @@ class PaymentSettlementTest extends TestCase
             ->assertOk()->assertJsonPath('deleted', 0)->assertJsonPath('retained', 1);
         $this->assertDatabaseHas('allocations', ['id' => $allocation->id]);
     }
+
+    public function test_payment_overview_filters_and_displays_all_actual_settlements(): void
+    {
+        $pending = $this->allocation('123', 'pending');
+        $confirmed = $this->allocation('456', 'confirmed');
+        $linked = $this->payment('linked', '100', '123');
+        $unlinked = $this->payment('unlinked', '25', '123');
+        DB::table('settlements')->insert([
+            ['payment_id' => $linked, 'allocation_id' => $pending->id, 'amount' => '25.00'],
+            ['payment_id' => $linked, 'allocation_id' => $confirmed->id, 'amount' => '50.00'],
+        ]);
+        $this->actingAs($this->pricingManager(), 'sanctum');
+
+        $response = $this->getJson('/api/payments?allocation_status=pending')
+            ->assertOk()->assertJsonCount(1, 'payments')->assertJsonPath('pagination.total', 1)
+            ->assertJsonPath('payments.0.id', $linked)
+            ->assertJsonCount(2, 'payments.0.settlements')
+            ->assertJsonPath('payments.0.settlements.0.allocation_id', $pending->id)
+            ->assertJsonPath('payments.0.settlements.0.status', 'pending')
+            ->assertJsonPath('payments.0.settlements.0.first_name', 'First')
+            ->assertJsonPath('payments.0.settlements.0.last_name', 'Last')
+            ->assertJsonPath('payments.0.settlements.0.season_name', 'Season')
+            ->assertJsonPath('payments.0.settlements.0.location_name', 'Location')
+            ->assertJsonPath('payments.0.settlements.0.unit_code', 'A')
+            ->assertJsonPath('payments.0.settlements.1.status', 'confirmed');
+        $this->assertEquals('25', $response->json('payments.0.settlements.0.amount'));
+        $this->getJson("/api/payments/{$linked}")->assertOk()
+            ->assertExactJson(['payment' => $response->json('payments.0')]);
+        $this->getJson('/api/payments?allocation_status=confirmed')->assertJsonPath('payments.0.id', $linked);
+        $this->getJson('/api/payments?allocation_status=unlinked')->assertJsonCount(1, 'payments')
+            ->assertJsonPath('payments.0.id', $unlinked)->assertJsonCount(0, 'payments.0.settlements');
+        $this->getJson('/api/payments?search=First')->assertJsonCount(1, 'payments')
+            ->assertJsonPath('payments.0.id', $linked);
+        $pending->memberSeason->member->update(['first_name' => 'Šárka']);
+        $this->getJson('/api/payments?search='.urlencode('šárka'))->assertJsonCount(1, 'payments')
+            ->assertJsonPath('payments.0.id', $linked);
+        $this->getJson('/api/payments?search=123')->assertJsonCount(2, 'payments');
+        $this->getJson('/api/payments?search=%25')->assertJsonCount(0, 'payments');
+    }
+
+    public function test_payment_pagination_applies_after_filtering_and_validates_parameters(): void
+    {
+        $this->payment('matching', '25', '101');
+        for ($i = 0; $i < 12; $i++) {
+            $this->payment('other-'.$i, '25', '202');
+        }
+        $this->actingAs($this->pricingManager(), 'sanctum');
+
+        $this->getJson('/api/payments?per_page=10&page=2')
+            ->assertOk()->assertJsonCount(3, 'payments')->assertJsonPath('pagination.total', 13)
+            ->assertJsonPath('pagination.page', 2)->assertJsonPath('pagination.last_page', 2);
+        $this->getJson('/api/payments?per_page=10&page=9&search=matching')
+            ->assertOk()->assertJsonCount(1, 'payments')->assertJsonPath('pagination.total', 1)
+            ->assertJsonPath('pagination.page', 1)->assertJsonPath('pagination.last_page', 1);
+        foreach (['page=0', 'per_page=11', 'allocation_status=unknown'] as $query) {
+            $this->getJson("/api/payments?{$query}")->assertUnprocessable();
+        }
+    }
+
+    public function test_payment_search_paginates_matches_across_chunks(): void
+    {
+        $rows = [];
+        for ($i = 0; $i < 230; $i++) {
+            $rows[] = [
+                'external_id' => ($i % 10 === 0 ? 'Match-' : 'Other-').$i,
+                'paid_at' => '2026-01-01', 'amount' => '1.00', 'currency' => 'CZK', 'source' => 'bank',
+            ];
+        }
+        DB::table('payments')->insert($rows);
+        $this->actingAs($this->pricingManager(), 'sanctum');
+
+        $this->getJson('/api/payments?search=match&per_page=10&page=2')
+            ->assertOk()->assertJsonCount(10, 'payments')->assertJsonPath('pagination.total', 23)
+            ->assertJsonPath('payments.0.external_id', 'Match-120')
+            ->assertJsonPath('payments.9.external_id', 'Match-30');
+        $this->getJson('/api/payments?search=match&per_page=10&page=99')
+            ->assertOk()->assertJsonCount(3, 'payments')->assertJsonPath('pagination.page', 3)
+            ->assertJsonPath('payments.0.external_id', 'Match-20')
+            ->assertJsonPath('payments.2.external_id', 'Match-0');
+    }
 }

@@ -159,8 +159,8 @@ person responsible for privacy.
 
 Members can view open seasons and enroll themselves from the home page.
 Self-enrollment snapshots the member's current category; an existing enrollment
-is retained without changing its category. Other members' enrollments are not
-exposed through the self-service API.
+is retained without changing its category. The self-service API does not expose
+other members' enrollment records.
 Members see their non-cancelled allocations in open or reserved seasons by
 default. They can also show cancelled allocations and read-only allocations in
 closed seasons. They can cancel their own pending or confirmed allocations in
@@ -171,6 +171,10 @@ allocation at the applicable rule price. Zero-price allocations are confirmed
 immediately; other allocations start pending. An existing active allocation
 blocks self-service allocation for that season; cancelled allocations do not.
 Season owners may still assign additional units through management.
+Enrolled members can view the map and active assignee names for their open and
+reserved seasons, both during selection and afterward. Cancelled allocations
+and payment details are not shown on the map. A list remains available when the
+layout image is unavailable or cannot be used.
 The season dashboard's allocation layout shows each enrolled location's units,
 their availability, active assignees and cancellation counts. Cancelled
 allocations do not make a unit unavailable. Season owners can select an enrolled

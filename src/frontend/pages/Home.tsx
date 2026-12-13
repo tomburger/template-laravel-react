@@ -42,7 +42,7 @@ const Home: React.FC = () => {
   const [ownedSeasons, setOwnedSeasons] = useState<Season[]>([]);
   const [loadingOwnedItems, setLoadingOwnedItems] = useState(false);
   const [ownedItemsError, setOwnedItemsError] = useState<string | null>(null);
-  const [selectedSeason, setSelectedSeason] = useState<{ id: number; name: string } | null>(null);
+  const [selectedSeason, setSelectedSeason] = useState<{ id: number; name: string; mode: 'select' | 'view' } | null>(null);
   const [paymentAllocation, setPaymentAllocation] = useState<MemberAllocation | null>(null);
   const [seasonsVersion, setSeasonsVersion] = useState(0);
   const [consenting, setConsenting] = useState(false);
@@ -230,6 +230,7 @@ const Home: React.FC = () => {
                 selectedSeason ? (
                   <MemberUnitSelection
                     season={selectedSeason}
+                    mode={selectedSeason.mode}
                     onBack={() => setSelectedSeason(null)}
                     onAllocated={(allocation) => {
                       setSelectedSeason(null);
@@ -241,7 +242,9 @@ const Home: React.FC = () => {
                   <MemberPayment allocation={paymentAllocation} onBack={() => setPaymentAllocation(null)} />
                 ) : (
                   <>
-                    <MemberSeasons key={`seasons-${user?.id}-${seasonsVersion}`} onSelectSeason={setSelectedSeason} />
+                    <MemberSeasons key={`seasons-${user?.id}-${seasonsVersion}`}
+                      onSelectSeason={(season) => setSelectedSeason({ ...season, mode: 'select' })}
+                      onViewMap={(season) => setSelectedSeason({ ...season, mode: 'view' })} />
                     <MemberAllocations key={`allocations-${user?.id}`} onCancelled={() => setSeasonsVersion((version) => version + 1)} onShowPayment={setPaymentAllocation} />
                   </>
                 )

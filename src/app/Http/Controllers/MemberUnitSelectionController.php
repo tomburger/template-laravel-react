@@ -16,20 +16,25 @@ use Illuminate\Support\Facades\DB;
 class MemberUnitSelectionController extends Controller
 {
     /**
-     * List locations, layouts and unit availability for an enrolled member.
+     * List locations, layouts and active occupants for an enrolled member.
      *
      * @endpoint
      * @authenticated
-     * @urlParam season integer required The open season ID.
+     * @urlParam season integer required The open or reserved season ID.
      */
     public function index(Request $request, Season $season, LocationLayoutController $layouts): JsonResponse
     {
         $member = $this->currentMember($request);
-        abort_unless($season->status === Season::STATUS_OPEN, 409, 'This season is no longer open.');
-        abort_unless($season->memberSeasons()->where('member_id', $member->id)->exists(), 403, 'Season enrollment is required.');
+        abort_unless(in_array($season->status, [Season::STATUS_OPEN, Season::STATUS_RESERVED], true), 409, 'This season is not open or reserved.');
+        $memberSeason = $season->memberSeasons()->where('member_id', $member->id)->first();
+        abort_unless($memberSeason, 403, 'Season enrollment is required.');
 
         $enrollments = $season->unitSeasons()
             ->with('unit')
+            ->with(['allocations' => fn ($query) => $query
+                ->where('status', '!=', Allocation::STATUS_CANCELLED)
+                ->whereHas('memberSeason', fn ($members) => $members->where('season_id', $season->id))
+                ->with('memberSeason.member')])
             ->withExists(['allocations as occupied' => fn ($query) => $query->where('status', '!=', Allocation::STATUS_CANCELLED)])
             ->get()
             ->keyBy('unit_id');
@@ -49,12 +54,19 @@ class MemberUnitSelectionController extends Controller
                             'category' => $enrollment ? $enrollment->category : $unit->category,
                             'unit_season_id' => $enrollment?->id,
                             'availability' => ! $enrollment ? 'not_enrolled' : ($enrollment->occupied ? 'occupied' : 'available'),
+                            'occupants' => $enrollment
+                                ? $enrollment->allocations->map(fn (Allocation $allocation) => $allocation->memberSeason->member->last_name.' '.$allocation->memberSeason->member->first_name)->unique()->values()
+                                : [],
                         ];
                     }),
                 ];
             });
 
-        return response()->json(['locations' => $locations]);
+        return response()->json([
+            'locations' => $locations,
+            'can_allocate' => $season->status === Season::STATUS_OPEN
+                && ! $memberSeason->allocations()->where('status', '!=', Allocation::STATUS_CANCELLED)->exists(),
+        ]);
     }
 
     /**

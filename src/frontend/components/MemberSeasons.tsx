@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
-import { apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
+import { SeasonStatus, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
 
 type MemberSeason = {
   id: number;
@@ -10,9 +10,13 @@ type MemberSeason = {
   end_date: string;
   enrolled: boolean;
   has_active_allocation: boolean;
+  status: SeasonStatus;
 };
 
-const MemberSeasons: React.FC<{ onSelectSeason: (season: { id: number; name: string }) => void }> = ({ onSelectSeason }) => {
+const MemberSeasons: React.FC<{
+  onSelectSeason: (season: { id: number; name: string }) => void;
+  onViewMap: (season: { id: number; name: string }) => void;
+}> = ({ onSelectSeason, onViewMap }) => {
   const { t, i18n } = useTranslation();
   const [seasons, setSeasons] = useState<MemberSeason[]>([]);
   const [loading, setLoading] = useState(true);
@@ -91,15 +95,21 @@ const MemberSeasons: React.FC<{ onSelectSeason: (season: { id: number; name: str
                 <div className="d-flex flex-wrap align-items-center gap-2">
                   <strong>{season.name}</strong>
                   {season.enrolled && <span className="badge bg-success">{t('home.enrolled')}</span>}
+                  {season.status === 'reserved' && <span className="badge bg-secondary">{t('adminSeasons.statuses.reserved')}</span>}
                 </div>
                 <div className="text-muted small">{formatDate(season.start_date)} – {formatDate(season.end_date)}</div>
               </div>
               {season.enrolled ? (
-                !season.has_active_allocation && (
+                <div className="d-flex flex-wrap gap-2">
+                  <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => onViewMap(season)} disabled={enrolling !== null}>
+                    {t('home.viewSeasonMap')}
+                  </button>
+                  {season.status === 'open' && !season.has_active_allocation && (
                   <button type="button" className="btn btn-sm btn-primary" onClick={() => onSelectSeason(season)} disabled={enrolling !== null}>
                     {t('home.selectUnit')}
                   </button>
-                )
+                  )}
+                </div>
               ) : (
                 <button type="button" className="btn btn-sm btn-primary" onClick={() => void enroll(season)} disabled={enrolling !== null}>
                   {enrolling === season.id ? t('home.enrolling') : t('home.enroll')}

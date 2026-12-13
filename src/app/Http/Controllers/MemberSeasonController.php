@@ -11,19 +11,25 @@ use Illuminate\Support\Facades\DB;
 class MemberSeasonController extends Controller
 {
     /**
-     * List open seasons and the authenticated member's enrollment state.
+     * List open seasons and reserved seasons in which the member is enrolled.
      *
      * @endpoint
      * @authenticated
-     * @responseField seasons object[] Open seasons with the current member's enrollment state.
+     * @responseField seasons object[] Seasons with the current member's enrollment state.
      */
     public function index(Request $request): JsonResponse
     {
         $member = $this->currentMember($request);
 
         $seasons = Season::query()
-            ->select(['id', 'name', 'start_date', 'end_date'])
-            ->where('status', Season::STATUS_OPEN)
+            ->select(['id', 'name', 'start_date', 'end_date', 'status'])
+            ->where(function ($query) use ($member) {
+                $query->where('status', Season::STATUS_OPEN)
+                    ->orWhere(function ($query) use ($member) {
+                        $query->where('status', Season::STATUS_RESERVED)
+                            ->whereHas('memberSeasons', fn ($enrollments) => $enrollments->where('member_id', $member->id));
+                    });
+            })
             ->withExists(['memberSeasons as enrolled' => fn ($query) => $query->where('member_id', $member->id)])
             ->withExists(['memberSeasons as has_active_allocation' => fn ($query) => $query
                 ->where('member_id', $member->id)

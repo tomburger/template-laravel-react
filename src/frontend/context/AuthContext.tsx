@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import i18n, { LANGUAGE_KEY, isSupportedLanguage } from '../i18n';
 
@@ -51,21 +51,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const apiClient = axios.create({
-    baseURL: '/api',
-    withCredentials: true,
-  });
+  const apiClient = useMemo(() => {
+    const client = axios.create({
+      baseURL: '/api',
+      withCredentials: true,
+    });
 
-  apiClient.interceptors.request.use((config) => {
-    const token = localStorage.getItem(AUTH_TOKEN_KEY);
+    client.interceptors.request.use((config) => {
+      const token = localStorage.getItem(AUTH_TOKEN_KEY);
 
-    if (token) {
-      config.headers = config.headers ?? {};
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
 
-    return config;
-  });
+      return config;
+    });
+
+    return client;
+  }, []);
 
   // Check if user is authenticated on mount
   useEffect(() => {
@@ -154,7 +157,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const verifyEmail = async (email: string, token: string) => {
+  const verifyEmail = useCallback(async (email: string, token: string) => {
     try {
       setError(null);
       const response = await apiClient.post('/verify-email', {
@@ -169,7 +172,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setError(message);
       throw new Error(message);
     }
-  };
+  }, [apiClient]);
 
   const resendVerificationEmail = async (email: string) => {
     try {
@@ -209,9 +212,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const clearError = () => {
+  const clearError = useCallback(() => {
     setError(null);
-  };
+  }, []);
 
   const updateCurrentUserFlags = (flags: Pick<User, 'id' | 'is_admin' | 'is_content_manager' | 'is_community_manager' | 'is_pricing_manager' | 'is_deactivated'>) => {
     setUser((current) => current?.id === flags.id

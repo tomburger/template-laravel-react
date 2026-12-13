@@ -22,24 +22,37 @@ const VerifyEmail: React.FC = () => {
       return;
     }
 
+    let active = true;
+    let redirectTimer: ReturnType<typeof setTimeout> | undefined;
+    setLoading(true);
+    setSuccess(false);
+    setShowResendOption(false);
+
     const verify = async () => {
       try {
         clearError();
         await verifyEmail(email, token);
+        if (!active) return;
         setSuccess(true);
-        setTimeout(() => {
+        redirectTimer = setTimeout(() => {
           navigate('/login', {
             state: { message: t('verifyEmail.successMessage') },
           });
         }, 2000);
       } catch {
-        setShowResendOption(true);
+        if (active) setShowResendOption(true);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    verify();
+    // Let Strict Mode's initial effect cleanup cancel the duplicate attempt.
+    const verifyTimer = setTimeout(() => void verify(), 0);
+    return () => {
+      active = false;
+      clearTimeout(verifyTimer);
+      clearTimeout(redirectTimer);
+    };
   }, [email, token, verifyEmail, clearError, navigate]);
 
   return (

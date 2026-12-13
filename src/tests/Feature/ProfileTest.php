@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\MailService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase;
+use Illuminate\Mail\Mailable;
 
 class ProfileTest extends TestCase
 {
@@ -82,5 +84,72 @@ class ProfileTest extends TestCase
         $this->getJson('/api/user/profile')->assertForbidden();
         $this->putJson('/api/user/profile', ['name' => 'Changed'])->assertForbidden();
         $this->assertSame('Original', $user->fresh()->name);
+    }
+
+    public function test_registration_can_record_explicit_privacy_consent_or_leave_it_unset(): void
+    {
+        $this->app->instance(MailService::class, new class extends MailService {
+            public function send(string $recipientEmail, string $recipientName, Mailable $mailable): void
+            {
+            }
+        });
+        $registration = [
+            'name' => 'New user', 'password' => 'password', 'password_confirmation' => 'password',
+        ];
+
+        $this->postJson('/api/register', $registration + [
+            'email' => 'consented@example.test', 'privacy_consent' => true, 'privacy_consent_language' => 'cs',
+        ])->assertCreated()->assertJsonPath('user.privacy_consent_language', 'cs')
+            ->assertJsonPath('user.privacy_consent_version', User::PRIVACY_CONSENT_VERSION);
+        $consented = User::where('email', 'consented@example.test')->firstOrFail();
+        $this->assertNotNull($consented->privacy_consent_at);
+
+        $this->postJson('/api/register', $registration + [
+            'email' => 'not-consented@example.test', 'privacy_consent' => false,
+        ])->assertCreated()->assertJsonPath('user.privacy_consent_at', null);
+        $this->assertNull(User::where('email', 'not-consented@example.test')->firstOrFail()->privacy_consent_at);
+
+        $this->postJson('/api/register', $registration + [
+            'email' => 'legacy@example.test',
+        ])->assertCreated()->assertJsonPath('user.privacy_consent_at', null);
+
+        $this->postJson('/api/register', $registration + [
+            'email' => 'invalid@example.test', 'privacy_consent' => true,
+        ])->assertUnprocessable()->assertJsonValidationErrors('privacy_consent_language');
+        $this->assertDatabaseMissing('users', ['email' => 'invalid@example.test']);
+    }
+
+    public function test_privacy_consent_requires_authentication_and_is_idempotent(): void
+    {
+        $this->postJson('/api/user/privacy-consent', ['privacy_consent' => true, 'language' => 'en'])->assertUnauthorized();
+
+        $user = User::create(['name' => 'User', 'email' => 'consent@example.test', 'password' => 'password']);
+        $other = User::create(['name' => 'Other', 'email' => 'other-consent@example.test', 'password' => 'password']);
+        $this->actingAs($user, 'sanctum');
+        $this->postJson('/api/user/privacy-consent', ['privacy_consent' => false, 'language' => 'en'])
+            ->assertUnprocessable();
+        $this->postJson('/api/user/privacy-consent', ['privacy_consent' => true, 'language' => 'invalid'])
+            ->assertUnprocessable();
+        $this->assertNull($user->fresh()->privacy_consent_at);
+
+        $this->postJson('/api/user/privacy-consent', ['privacy_consent' => true, 'language' => 'en'])->assertOk();
+        $accepted = $user->fresh();
+        $this->assertNotNull($accepted->privacy_consent_at);
+        $this->assertSame('en', $accepted->privacy_consent_language);
+        $this->assertSame(User::PRIVACY_CONSENT_VERSION, $accepted->privacy_consent_version);
+        $this->actingAs($accepted, 'sanctum');
+        $this->getJson('/api/user')->assertOk()->assertJsonPath('user.privacy_consent_language', 'en')
+            ->assertJsonPath('user.privacy_consent_at', $accepted->privacy_consent_at->toJSON());
+
+        $this->travel(1)->minutes();
+        $this->postJson('/api/user/privacy-consent', ['privacy_consent' => true, 'language' => 'cs'])
+            ->assertOk()->assertJsonPath('privacy_consent_at', $accepted->privacy_consent_at->toJSON());
+        $this->assertSame('en', $user->fresh()->privacy_consent_language);
+        $this->assertNull($other->fresh()->privacy_consent_at);
+
+        $user->forceFill(['is_deactivated' => true])->save();
+        $this->actingAs($user->fresh(), 'sanctum')->postJson('/api/user/privacy-consent', [
+            'privacy_consent' => true, 'language' => 'en',
+        ])->assertForbidden();
     }
 }

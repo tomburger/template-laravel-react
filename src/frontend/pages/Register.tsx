@@ -4,7 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import { useTranslation, Trans } from 'react-i18next';
 
 const Register: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [privacyConsent, setPrivacyConsent] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -40,7 +41,7 @@ const Register: React.FC = () => {
     clearError();
 
     try {
-      await register(formData.name, formData.email, formData.password, formData.passwordConfirmation);
+      await register(formData.name, formData.email, formData.password, formData.passwordConfirmation, privacyConsent, i18n.resolvedLanguage ?? i18n.language);
       setShowSuccess(true);
       setTimeout(() => {
         navigate('/login', {
@@ -174,6 +175,18 @@ const Register: React.FC = () => {
                     {touched.passwordConfirmation && !isPasswordConfirmationValid && (
                       <div className="invalid-feedback d-block">{t('common.passwordsMustMatch')}</div>
                     )}
+                  </div>
+
+                  <div className="form-check mb-3">
+                    <input
+                      type="checkbox"
+                      className="form-check-input"
+                      id="privacy-consent"
+                      checked={privacyConsent}
+                      onChange={(e) => setPrivacyConsent(e.target.checked)}
+                      disabled={loading}
+                    />
+                    <label className="form-check-label" htmlFor="privacy-consent">{t('privacy.statement')}</label>
                   </div>
 
                   <div className="d-grid gap-2 mb-3">

@@ -46,11 +46,19 @@ class AuthController extends Controller
      */
     public function register(RegisterRequest $request): JsonResponse
     {
-        $user = User::create([
+        $user = new User([
             'name' => $request->input('name'),
             'email' => $request->input('email'),
             'password' => $request->input('password'),
         ]);
+        if ($request->boolean('privacy_consent')) {
+            $user->forceFill([
+                'privacy_consent_at' => now(),
+                'privacy_consent_language' => $request->input('privacy_consent_language'),
+                'privacy_consent_version' => User::PRIVACY_CONSENT_VERSION,
+            ]);
+        }
+        $user->save();
 
         // First user ever becomes admin automatically
         if (User::count() === 1) {
@@ -307,6 +315,31 @@ class AuthController extends Controller
             'user' => $request->user()->append(['is_location_owner', 'is_season_owner']),
             'is_default_admin_active' => $this->isDefaultAdminActive(),
         ], 200);
+    }
+
+    /**
+     * Record the authenticated user's privacy consent.
+     *
+     * @bodyParam privacy_consent boolean required Explicit acceptance of the privacy statement.
+     * @bodyParam language string required Language of the statement. Example: en
+     */
+    public function consentToPrivacy(Request $request): JsonResponse
+    {
+        abort_if($request->user()->is_deactivated, 403);
+        $validated = $request->validate([
+            'privacy_consent' => ['required', 'accepted'],
+            'language' => ['required', 'in:en,cs'],
+        ]);
+
+        User::whereKey($request->user()->id)->whereNull('privacy_consent_at')->update([
+            'privacy_consent_at' => now(),
+            'privacy_consent_language' => $validated['language'],
+            'privacy_consent_version' => User::PRIVACY_CONSENT_VERSION,
+        ]);
+
+        return response()->json([
+            'privacy_consent_at' => $request->user()->fresh()->privacy_consent_at,
+        ]);
     }
 
     /**

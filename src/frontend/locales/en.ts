@@ -378,6 +378,12 @@ const en = {
     using: 'The default admin account is active.',
     advice: 'Ensure another admin account is available, then remove admin access and deactivate the default account.',
   },
+  privacy: {
+    statement: 'I consent to the processing of my personal data solely for the purposes of this application, in accordance with the GDPR.',
+    accept: 'I consent',
+    saving: 'Saving...',
+    saveFailed: 'Failed to save your consent.',
+  },
   home: {
     administration: 'Administration',
     membership: 'Membership',

@@ -27,7 +27,7 @@ type Profile = {
 };
 
 const Home: React.FC = () => {
-  const { user, isDefaultAdminActive, updateCurrentUserName } = useAuth();
+  const { user, isDefaultAdminActive, updateCurrentUserName, updateCurrentUserPrivacyConsent } = useAuth();
   const { t, i18n } = useTranslation();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -45,6 +45,8 @@ const Home: React.FC = () => {
   const [selectedSeason, setSelectedSeason] = useState<{ id: number; name: string } | null>(null);
   const [paymentAllocation, setPaymentAllocation] = useState<MemberAllocation | null>(null);
   const [seasonsVersion, setSeasonsVersion] = useState(0);
+  const [consenting, setConsenting] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
   const { listLocations, listSeasons } = getEndpoints();
 
   const loadProfile = async (signal?: AbortSignal) => {
@@ -163,6 +165,24 @@ const Home: React.FC = () => {
     }
   };
 
+  const acceptPrivacyConsent = async () => {
+    if (!user || consenting) return;
+    try {
+      setConsenting(true);
+      setConsentError(null);
+      const response = await axios.post<{ privacy_consent_at: string }>(
+        '/api/user/privacy-consent',
+        { privacy_consent: true, language: i18n.resolvedLanguage ?? i18n.language },
+        authRequestOptions(),
+      );
+      updateCurrentUserPrivacyConsent(user.id, response.data.privacy_consent_at);
+    } catch (err) {
+      setConsentError(apiErrorMessage(err, t('privacy.saveFailed')));
+    } finally {
+      setConsenting(false);
+    }
+  };
+
   const editingMember = Boolean(profile?.member || join);
   const canSave = form.name.trim() !== ''
     && (!editingMember || (form.first_name.trim() !== '' && form.last_name.trim() !== ''));
@@ -180,6 +200,15 @@ const Home: React.FC = () => {
           <section className="card shadow-sm" aria-labelledby="home-membership-heading">
             <div className="card-body p-4">
               <h2 id="home-membership-heading" className="h4 mb-0">{t('header.welcome', { name: user?.name })}</h2>
+              {user && !user.privacy_consent_at && (
+                <div className="alert alert-info mt-3 mb-0">
+                  <div>{t('privacy.statement')}</div>
+                  {consentError && <div className="text-danger mt-2" role="alert">{consentError}</div>}
+                  <button type="button" className="btn btn-sm btn-outline-primary mt-2" onClick={() => void acceptPrivacyConsent()} disabled={consenting}>
+                    {consenting ? t('privacy.saving') : t('privacy.accept')}
+                  </button>
+                </div>
+              )}
               {loadError && (
                 <div className="alert alert-danger mt-3 mb-0" role="alert">
                   {loadError}{' '}

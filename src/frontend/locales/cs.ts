@@ -380,6 +380,12 @@ const cs: typeof en = {
     using: 'Výchozí administrátorský účet je aktivní.',
     advice: 'Ujistěte se, že je dostupný jiný administrátorský účet, poté výchozímu účtu odeberte administrátorská práva a deaktivujte jej.',
   },
+  privacy: {
+    statement: 'Souhlasím se zpracováním svých osobních údajů výhradně pro účely této aplikace v souladu s GDPR.',
+    accept: 'Souhlasím',
+    saving: 'Ukládání...',
+    saveFailed: 'Souhlas se nepodařilo uložit.',
+  },
   home: {
     administration: 'Administrace',
     membership: 'Členství',

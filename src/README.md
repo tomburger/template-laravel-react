@@ -126,6 +126,13 @@ Authenticated users can edit their own display name and create or update their
 own member details from the dashboard. Member categories remain
 community-manager-controlled because they affect pricing.
 
+Privacy consent is optional during registration. Users who have not consented
+see a reminder on their home page and can continue using the application. The
+user record stores the acceptance time, statement language and version. If the
+statement changes, versioning and any need to request consent again must be
+handled explicitly. The statement and legal basis should be reviewed by the
+person responsible for privacy.
+
 Members can view open seasons and enroll themselves from the home page.
 Self-enrollment snapshots the member's current category; an existing enrollment
 is retained without changing its category. Other members' enrollments are not

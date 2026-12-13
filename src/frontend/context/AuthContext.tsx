@@ -9,6 +9,7 @@ interface User {
   name: string;
   email: string;
   email_verified_at: string | null;
+  privacy_consent_at: string | null;
   is_admin: boolean;
   is_content_manager: boolean;
   is_community_manager: boolean;
@@ -27,12 +28,13 @@ interface AuthContextType {
   setDefaultAdminActive: (isActive: boolean) => void;
   updateCurrentUserFlags: (flags: Pick<User, 'id' | 'is_admin' | 'is_content_manager' | 'is_community_manager' | 'is_pricing_manager' | 'is_deactivated'>) => void;
   updateCurrentUserName: (name: string) => void;
+  updateCurrentUserPrivacyConsent: (userId: number, consentAt: string) => void;
   refreshCurrentUserOwnership: () => Promise<void>;
   isAuthenticated: boolean;
   loading: boolean;
   error: string | null;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string, passwordConfirmation: string) => Promise<void>;
+  register: (name: string, email: string, password: string, passwordConfirmation: string, privacyConsent: boolean, consentLanguage: string) => Promise<void>;
   logout: () => Promise<void>;
   verifyEmail: (email: string, token: string) => Promise<void>;
   resendVerificationEmail: (email: string) => Promise<void>;
@@ -124,7 +126,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const register = async (name: string, email: string, password: string, passwordConfirmation: string) => {
+  const register = async (name: string, email: string, password: string, passwordConfirmation: string, privacyConsent: boolean, consentLanguage: string) => {
     try {
       setError(null);
       const response = await apiClient.post('/register', {
@@ -132,6 +134,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         email,
         password,
         password_confirmation: passwordConfirmation,
+        privacy_consent: privacyConsent,
+        ...(privacyConsent ? { privacy_consent_language: consentLanguage } : {}),
       });
       setUser(response.data.user);
       setIsAuthenticated(false); // Wait for email verification
@@ -233,6 +237,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser((current) => current ? { ...current, name } : current);
   };
 
+  const updateCurrentUserPrivacyConsent = (userId: number, consentAt: string) => {
+    setUser((current) => current?.id === userId ? { ...current, privacy_consent_at: consentAt } : current);
+  };
+
   const refreshCurrentUserOwnership = async () => {
     const response = await apiClient.get<{ user: User }>('/user');
     const refreshed = response.data.user;
@@ -272,6 +280,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setDefaultAdminActive: setIsDefaultAdminActive,
     updateCurrentUserFlags,
     updateCurrentUserName,
+    updateCurrentUserPrivacyConsent,
     refreshCurrentUserOwnership,
     isAuthenticated,
     loading,

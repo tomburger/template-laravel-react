@@ -24,6 +24,11 @@ class Allocation extends Model
 
     protected $fillable = ['member_season_id', 'unit_season_id', 'status', 'amount_due', 'variable_symbol'];
 
+    public static function statusForRulePrice(string $price): string
+    {
+        return $price === '0.00' ? self::STATUS_CONFIRMED : self::STATUS_PENDING;
+    }
+
     public function memberSeason(): BelongsTo
     {
         return $this->belongsTo(MemberSeason::class);

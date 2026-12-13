@@ -89,7 +89,7 @@ class MemberUnitSelectionController extends Controller
                 $allocation = Allocation::create([
                     'member_season_id' => $enrollment->id,
                     'unit_season_id' => $unit->id,
-                    'status' => Allocation::STATUS_PENDING,
+                    'status' => Allocation::statusForRulePrice($rule->price),
                     'amount_due' => $rule->price,
                     'variable_symbol' => $allocations->nextVariableSymbol($season, $unit->unit->location),
                 ]);

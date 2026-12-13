@@ -417,6 +417,8 @@ const cs: typeof en = {
     confirmCancelAllocation: 'Zrušit přidělení jednotky {{unit}} v sezóně {{season}}? Tuto akci nelze vrátit.',
     cancelAllocationFailed: 'Zrušení přidělení se nezdařilo.',
     paymentDetails: 'Platební údaje',
+    allocationDetails: 'Podrobnosti přidělení',
+    noPaymentRequired: 'Za toto přidělení není třeba platit.',
     paymentAccount: 'Číslo účtu',
     paymentAccountMismatch: 'Číslo účtu a IBAN se neshodují. Před platbou kontaktujte správce lokality.',
     paymentIban: 'IBAN příjemce',

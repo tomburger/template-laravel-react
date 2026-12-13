@@ -415,6 +415,8 @@ const en = {
     confirmCancelAllocation: 'Cancel the allocation of {{unit}} in {{season}}? This cannot be undone.',
     cancelAllocationFailed: 'Failed to cancel the allocation.',
     paymentDetails: 'Payment details',
+    allocationDetails: 'Allocation details',
+    noPaymentRequired: 'No payment is required for this allocation.',
     paymentAccount: 'Account number',
     paymentAccountMismatch: 'The account number and IBAN do not match. Contact the location manager before paying.',
     paymentIban: 'Recipient IBAN',

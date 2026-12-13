@@ -32,7 +32,8 @@ Screen shows the location layout, units have different color - those not enrolle
 
 Available units are clickable, but only one unit. 
 
-Once clicked, unit can be allocated to the current user, in pending status.
+Once clicked, a unit can be allocated to the current user. A zero-price
+allocation is confirmed immediately; otherwise it starts pending.
 
 ## Payment screen
 
@@ -44,6 +45,9 @@ It shows payment info:
 
 * QR code to do the payment via Czech QR code standard
 https://share.google/aimode/ELZpZVKGyhT9dEgbH
+
+For a zero-price allocation, the details show that no payment is required
+instead of bank details or a QR code.
 
 ## Focused mode
 

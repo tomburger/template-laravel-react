@@ -77,7 +77,7 @@ class AllocationController extends Controller
             return Allocation::create([
                 'member_season_id' => $memberSeason->id,
                 'unit_season_id' => $unitSeason->id,
-                'status' => Allocation::STATUS_PENDING,
+                'status' => Allocation::statusForRulePrice($rule->price),
                 'amount_due' => $rule->price,
                 'variable_symbol' => $allocations->nextVariableSymbol($season, $unitSeason->unit->location),
             ]);
@@ -119,7 +119,8 @@ class AllocationController extends Controller
     /**
      * Recalculate pending allocations for a season.
      *
-     * Unmatched allocations are skipped; other statuses remain unchanged.
+     * Unmatched allocations are skipped; zero-price pending allocations are confirmed.
+     * Other statuses remain unchanged.
      *
      * @endpoint
      * @authenticated
@@ -144,7 +145,10 @@ class AllocationController extends Controller
                     continue;
                 }
 
-                $allocation->update(['amount_due' => $rule->price]);
+                $allocation->update([
+                    'amount_due' => $rule->price,
+                    'status' => Allocation::statusForRulePrice($rule->price),
+                ]);
                 $result['recalculated']++;
             }
 
@@ -158,7 +162,7 @@ class AllocationController extends Controller
      * Copy active allocations from another season.
      *
      * Only members and units enrolled in the destination are eligible. Occupied units and
-     * allocations without a matching destination price are skipped. Copies start pending.
+     * allocations without a matching destination price are skipped. Zero-price copies are confirmed.
      *
      * @endpoint
      * @authenticated
@@ -210,7 +214,7 @@ class AllocationController extends Controller
                 Allocation::create([
                     'member_season_id' => $member->id,
                     'unit_season_id' => $unit->id,
-                    'status' => Allocation::STATUS_PENDING,
+                    'status' => Allocation::statusForRulePrice($rule->price),
                     'amount_due' => $rule->price,
                     'variable_symbol' => $symbol,
                 ]);

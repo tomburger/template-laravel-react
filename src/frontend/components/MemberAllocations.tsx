@@ -117,12 +117,12 @@ const MemberAllocations: React.FC<{ onCancelled: () => void; onShowPayment: (all
                   {allocation.season_status === 'closed' && <span className="badge bg-secondary ms-2">{t('adminSeasons.statuses.closed')}</span>}
                   <div>{t('adminSeasonDetail.status')}: {t(`adminSeasonDetail.statuses.${allocation.status}`)}</div>
                   <div>{t('adminSeasonDetail.amountDue')}: {formatPrice(allocation.amount_due)}</div>
-                  <div>{t('adminSeasonDetail.variableSymbol')}: {allocation.variable_symbol}</div>
+                  {Number(allocation.amount_due) !== 0 && <div>{t('adminSeasonDetail.variableSymbol')}: {allocation.variable_symbol}</div>}
                 </div>
                 <div className="d-flex flex-wrap gap-2">
                   {allocation.season_status !== 'closed' && allocation.status !== 'cancelled' && (
                     <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => onShowPayment(allocation)} disabled={cancelling !== null}>
-                      {t('home.paymentDetails')}
+                      {t(Number(allocation.amount_due) === 0 ? 'home.allocationDetails' : 'home.paymentDetails')}
                     </button>
                   )}
                   {allocation.season_status !== 'closed' && (allocation.status === 'pending' || allocation.status === 'confirmed') && (

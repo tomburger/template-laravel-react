@@ -21,8 +21,9 @@ const MemberPayment: React.FC<Props> = ({ allocation, onBack }) => {
   const ibanMismatch = !!iban && (!!account || !!bankCode) && calculatedIban !== normalizeIban(iban);
   const validAmount = /^\d{1,7}(?:\.\d{1,2})?$/.test(allocation.amount_due)
     && Number(allocation.amount_due) <= 9999999.99;
+  const isFree = validAmount && Number(allocation.amount_due) === 0;
   const validSymbol = /^\d{1,10}$/.test(allocation.variable_symbol);
-  const canPay = allocation.status === 'pending' || allocation.status === 'confirmed';
+  const canPay = !isFree && (allocation.status === 'pending' || allocation.status === 'confirmed');
   const payload = canPay && validIban && validAmount && validSymbol && !ibanMismatch
     ? `SPD*1.0*ACC:${iban}*AM:${Number(allocation.amount_due).toFixed(2)}*CC:CZK*X-VS:${allocation.variable_symbol}`
     : null;
@@ -52,25 +53,35 @@ const MemberPayment: React.FC<Props> = ({ allocation, onBack }) => {
   return (
     <section className="mt-4" aria-labelledby="payment-heading">
       <button type="button" className="btn btn-link p-0 mb-3" onClick={onBack}>← {t('home.backToOverview')}</button>
-      <h3 id="payment-heading" className="h5">{t('home.paymentDetails')}</h3>
+      <h3 id="payment-heading" className="h5">{t(isFree ? 'home.allocationDetails' : 'home.paymentDetails')}</h3>
       <p><strong>{allocation.season_name} · {allocation.location_name} · {allocation.unit_code}</strong></p>
       <dl>
         <dt>{t('adminSeasonDetail.status')}</dt>
         <dd>{t(`adminSeasonDetail.statuses.${allocation.status}`)}</dd>
-        {account && bankCode && (
+        {!isFree && account && bankCode && (
           <>
             <dt>{t('home.paymentAccount')}</dt>
             <dd>{account}/{bankCode}</dd>
           </>
         )}
-        <dt>{t('home.paymentIban')}</dt>
-        <dd>{iban || allocation.payment_iban || t('home.paymentIbanMissing')}</dd>
+        {!isFree && (
+          <>
+            <dt>{t('home.paymentIban')}</dt>
+            <dd>{iban || allocation.payment_iban || t('home.paymentIbanMissing')}</dd>
+          </>
+        )}
         <dt>{t('adminSeasonDetail.amountDue')}</dt>
         <dd>{price}</dd>
-        <dt>{t('adminSeasonDetail.variableSymbol')}</dt>
-        <dd>{allocation.variable_symbol}</dd>
+        {!isFree && (
+          <>
+            <dt>{t('adminSeasonDetail.variableSymbol')}</dt>
+            <dd>{allocation.variable_symbol}</dd>
+          </>
+        )}
       </dl>
-      {!canPay ? (
+      {isFree ? (
+        <div className="alert alert-info">{t('home.noPaymentRequired')}</div>
+      ) : !canPay ? (
         <div className="alert alert-info">{t('home.paymentAlreadyPaid')}</div>
       ) : !allocation.payment_iban ? (
         <div className="alert alert-warning" role="alert">{t('home.paymentBankMissing')}</div>

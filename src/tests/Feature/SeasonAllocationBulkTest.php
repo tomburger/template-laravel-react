@@ -157,4 +157,76 @@ class SeasonAllocationBulkTest extends TestCase
             $this->postJson("{$base}/copy", $body)->assertUnprocessable()->assertJsonValidationErrors('source_season_id');
         }
     }
+
+    public function test_zero_rule_prices_confirm_new_and_recalculated_allocations(): void
+    {
+        $owner = User::create(['name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'password']);
+        $user = User::create(['name' => 'Member', 'email' => 'member@example.test', 'password' => 'password']);
+        $member = Member::create(['id' => $user->id, 'first_name' => 'First', 'last_name' => 'Last']);
+        $season = Season::create([
+            'name' => 'Season', 'start_date' => '2026-01-01', 'end_date' => '2026-12-31',
+            'status' => 'open', 'variable_symbol_code' => '01',
+        ]);
+        $season->owners()->attach($owner);
+        $enrollment = $season->memberSeasons()->create(['member_id' => $member->id]);
+        $location = Location::create(['name' => 'Location', 'variable_symbol_code' => '01']);
+        $units = [];
+        foreach (['A', 'B', 'C', 'D'] as $code) {
+            $unit = $location->units()->create(['code' => $code]);
+            $units[$code] = $season->unitSeasons()->create(['unit_id' => $unit->id]);
+        }
+        $rule = PricingRule::create(['season_id' => $season->id, 'priority' => 1, 'price' => '0.00']);
+
+        $this->actingAs($user, 'sanctum')->postJson("/api/user/seasons/{$season->id}/allocations", [
+            'unit_season_id' => $units['A']->id,
+        ])->assertCreated()->assertJsonPath('allocation.status', 'confirmed')->assertJsonPath('allocation.amount_due', '0.00');
+
+        $this->actingAs($owner, 'sanctum')->postJson("/api/seasons/{$season->id}/allocations", [
+            'member_season_id' => $enrollment->id, 'unit_season_id' => $units['B']->id,
+        ])->assertCreated()->assertJsonPath('allocation.status', 'confirmed')->assertJsonPath('allocation.amount_due', '0.00');
+
+        $pending = $this->allocate($enrollment, $units['C'], 'pending', '5');
+        $paid = $this->allocate($enrollment, $units['D'], 'paid', '6');
+        $this->postJson("/api/seasons/{$season->id}/allocations/recalculate")
+            ->assertOk()->assertJsonPath('recalculated', 1);
+        $this->assertSame('confirmed', $pending->fresh()->status);
+        $this->assertSame('0.00', $pending->fresh()->amount_due);
+        $this->assertSame('paid', $paid->fresh()->status);
+        $this->assertSame('100.00', $paid->fresh()->amount_due);
+
+        $rule->update(['price' => '0.01']);
+        $unit = $location->units()->create(['code' => 'E']);
+        $unitSeason = $season->unitSeasons()->create(['unit_id' => $unit->id]);
+        $this->postJson("/api/seasons/{$season->id}/allocations", [
+            'member_season_id' => $enrollment->id, 'unit_season_id' => $unitSeason->id,
+        ])->assertCreated()->assertJsonPath('allocation.status', 'pending')->assertJsonPath('allocation.amount_due', '0.01');
+    }
+
+    public function test_zero_rule_price_confirms_copied_allocation(): void
+    {
+        $owner = User::create(['name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'password']);
+        $user = User::create(['name' => 'Member', 'email' => 'member@example.test', 'password' => 'password']);
+        $member = Member::create(['id' => $user->id, 'first_name' => 'First', 'last_name' => 'Last']);
+        $source = Season::create(['name' => 'Source', 'start_date' => '2025-01-01', 'end_date' => '2025-12-31']);
+        $destination = Season::create([
+            'name' => 'Destination', 'start_date' => '2026-01-01', 'end_date' => '2026-12-31',
+            'variable_symbol_code' => '01',
+        ]);
+        $destination->owners()->attach($owner);
+        $sourceMember = $source->memberSeasons()->create(['member_id' => $member->id]);
+        $destination->memberSeasons()->create(['member_id' => $member->id]);
+        $location = Location::create(['name' => 'Location', 'variable_symbol_code' => '01']);
+        $unit = $location->units()->create(['code' => 'A']);
+        $sourceUnit = $source->unitSeasons()->create(['unit_id' => $unit->id]);
+        $destinationUnit = $destination->unitSeasons()->create(['unit_id' => $unit->id]);
+        $this->allocate($sourceMember, $sourceUnit, 'confirmed', '1');
+        PricingRule::create(['season_id' => $destination->id, 'priority' => 1, 'price' => '0.00']);
+
+        $this->actingAs($owner, 'sanctum')->postJson("/api/seasons/{$destination->id}/allocations/copy", [
+            'source_season_id' => $source->id,
+        ])->assertOk()->assertJsonPath('copied', 1);
+        $copy = Allocation::where('unit_season_id', $destinationUnit->id)->sole();
+        $this->assertSame('confirmed', $copy->status);
+        $this->assertSame('0.00', $copy->amount_due);
+    }
 }

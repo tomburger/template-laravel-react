@@ -131,8 +131,9 @@ default. They can also show cancelled allocations and read-only allocations in
 closed seasons. They can cancel their own pending or confirmed allocations in
 open or reserved seasons; cancellation is final and paid allocations cannot be
 cancelled by the member.
-An enrolled member can select one available unit in an open season and create a
-pending allocation at the applicable rule price. An existing active allocation
+An enrolled member can select one available unit in an open season and create an
+allocation at the applicable rule price. Zero-price allocations are confirmed
+immediately; other allocations start pending. An existing active allocation
 blocks self-service allocation for that season; cancelled allocations do not.
 Season owners may still assign additional units through management.
 The season dashboard's allocation layout shows each enrolled location's units,
@@ -140,7 +141,8 @@ their availability, active assignees and cancellation counts. Cancelled
 allocations do not make a unit unavailable. Season owners can select an enrolled
 unit to create an allocation or edit its active allocation.
 After enrollment the member proceeds to unit selection, and after allocation
-to payment details. Both views provide a way back to the overview.
+to payment details, or allocation details when no payment is required. Both
+views provide a way back to the overview.
 New allocations use a ten-digit variable symbol: `1`, the season's two-digit
 code, the location's two-digit code, and a five-digit sequence per code pair.
 Codes are unique within seasons and within locations. Existing seasons and
@@ -209,7 +211,8 @@ without changing its general category. The adjusted category is used for new
 allocations; existing allocation amounts are not recalculated.
 
 Season owners manage allocations from the Members and Units enrollment tabs.
-New allocations start pending with a price from the matching pricing rule;
+New allocations use a price from the matching pricing rule and start confirmed
+when that price is zero, or pending otherwise;
 their price, status and variable symbol can then be edited in the allocation drawer.
 The drawer can preview the current matching rule price for an allocation and copy
 it into the amount field; the stored amount changes only when the edit is saved.
@@ -220,8 +223,10 @@ The season dashboard counts distinct enrolled members and units with non-cancell
 allocations, summarizes active amounts by season category, and shows amounts by
 status separately. Cancelled allocations do not contribute to active totals.
 Season owners can bulk-remove pending and cancelled allocations without settlements or recalculate
-pending amounts; allocations without a matching rule are skipped and reported.
+pending amounts; allocations recalculated to zero are confirmed, and allocations
+without a matching rule are skipped and reported.
 They can copy active allocations from another season when both
-member and unit are enrolled and the unit is free. Copies start pending with a
-new variable symbol and destination pricing; missing prices and ineligible or
-occupied units are skipped and reported.
+member and unit are enrolled and the unit is free. Copies start confirmed if
+their destination price is zero, or pending otherwise, with a new variable
+symbol and destination pricing; missing prices and ineligible or occupied units
+are skipped and reported.

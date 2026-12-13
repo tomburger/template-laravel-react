@@ -1,3 +1,3 @@
-# Members
+# {{memberPlural}}
 
-Search and filter the member list. Each member is linked to a user account.
+Search and filter the list. Each record is linked to a user account.

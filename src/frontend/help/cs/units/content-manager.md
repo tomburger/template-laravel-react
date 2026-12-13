@@ -1,3 +1,3 @@
-# Přístup k jednotkám
+# {{unitPlural}}: přístup
 
-Jednotky si můžete prohlížet. Přidávání, úprava a mazání jednotek vyžadují vlastnictví lokality.
+Záznamy si můžete prohlížet. Přidávání, úprava a mazání vyžadují vlastnictví lokality.

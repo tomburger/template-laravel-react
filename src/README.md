@@ -58,6 +58,30 @@ Default local URLs:
 - Laravel: `http://localhost:8000`
 - Vite: `http://localhost:5173`
 
+## Terminology
+
+Each deployment can configure singular and plural labels for people and
+reservable items in both languages through the eight `TERMINOLOGY_*` variables
+in `.env.example`. The defaults are member/unit and člen/jednotka. For example:
+
+```dotenv
+TERMINOLOGY_CS_MEMBER_SINGULAR="Pěstitel"
+TERMINOLOGY_CS_MEMBER_PLURAL="Pěstitelé"
+TERMINOLOGY_CS_UNIT_SINGULAR="Záhonek"
+TERMINOLOGY_CS_UNIT_PLURAL="Záhonky"
+TERMINOLOGY_EN_MEMBER_SINGULAR="Grower"
+TERMINOLOGY_EN_MEMBER_PLURAL="Growers"
+TERMINOLOGY_EN_UNIT_SINGULAR="Bed"
+TERMINOLOGY_EN_UNIT_PLURAL="Beds"
+```
+
+Provide nominative singular and plural forms as words or phrases containing
+letters, spaces, apostrophes or hyphens; include the desired capitalization.
+Invalid or missing terms produce a configuration error. Update the Laravel
+configuration cache after changing environment settings if caching is enabled,
+then reload the application. This affects labels and help, not stored data or
+API names.
+
 ## Frontend Workflow
 
 - React source is under `frontend/`.

@@ -1,3 +1,3 @@
 # Lokality
 
-Lokality obsahují rezervovatelné jednotky. Ze seznamu můžete otevřít jednotky nebo rozložení lokality.
+Lokality obsahují rezervovatelné položky. Ze seznamu můžete otevřít část **{{unitPlural}}** nebo rozložení lokality.

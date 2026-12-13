@@ -1,3 +1,3 @@
-# Managing units
+# {{unitPlural}}: management
 
-For locations you own, add, edit or delete units and set their codes and categories.
+For locations you own, add, edit or delete records and set their codes and categories.

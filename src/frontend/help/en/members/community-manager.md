@@ -1,3 +1,3 @@
-# Managing members
+# {{memberPlural}}: management
 
-Add a member from an existing user account, edit member details or remove a member. Removing a member keeps the user account.
+Add a record from an existing user account, edit its details or remove it. Removing the record keeps the user account.

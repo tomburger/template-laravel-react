@@ -1,3 +1,3 @@
-# Units
+# {{unitPlural}}
 
-Units are reservable plots within a location. This page lists their codes and categories.
+These items can be reserved within a location. This page lists their codes and categories.

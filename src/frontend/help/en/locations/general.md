@@ -1,3 +1,3 @@
 # Locations
 
-Locations contain reservable units. Open a location's units or layout from the list.
+Locations contain reservable items. Open **{{unitPlural}}** or a location's layout from the list.

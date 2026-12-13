@@ -1,3 +1,3 @@
 # Community management
 
-Use the **Members** link to manage member records.
+Use the **{{memberPlural}}** link to manage the corresponding records.

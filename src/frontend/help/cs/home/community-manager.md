@@ -1,3 +1,3 @@
 # Správa komunity
 
-Pomocí odkazu **Členové** spravujte záznamy členů.
+Pomocí odkazu **{{memberPlural}}** spravujte příslušné záznamy.

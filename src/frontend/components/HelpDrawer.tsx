@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import MarkdownViewer from './MarkdownViewer';
 import { getHelpContent } from './helpContent';
+import { getTerminology } from '../config';
 
 const DEFAULT_WIDTH = 320;
 const MIN_WIDTH = 240;
@@ -16,7 +17,8 @@ const HelpDrawer: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
   const { user, isAuthenticated } = useAuth();
-  const content = getHelpContent(pathname, i18n.resolvedLanguage ?? i18n.language, isAuthenticated ? user : null);
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const content = getHelpContent(pathname, language, isAuthenticated ? user : null, getTerminology(language));
   const [isOpen, setIsOpen] = useState(false);
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [isResizing, setIsResizing] = useState(false);

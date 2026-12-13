@@ -1,4 +1,5 @@
 import { matchPath } from 'react-router-dom';
+import type { Terminology } from '../config';
 
 const helpFiles = import.meta.glob<string>('../help/**/*.md', {
   eager: true,
@@ -36,7 +37,7 @@ type HelpUser = {
   is_season_owner: boolean;
 };
 
-export function getHelpContent(pathname: string, language: string, user: HelpUser | null): string {
+export function getHelpContent(pathname: string, language: string, user: HelpUser | null, terminology: Terminology): string {
   const page = pages.find(({ path }) => matchPath({ path, end: true }, pathname));
   if (!page) {
     throw new Error(`No help page is configured for ${pathname}`);
@@ -59,5 +60,7 @@ export function getHelpContent(pathname: string, language: string, user: HelpUse
   ] : [];
 
   return [general, ...roles.map((role) => helpFiles[`${directory}/${role}.md`])
-    .filter((content): content is string => content !== undefined)].join('\n\n');
+    .filter((content): content is string => content !== undefined)].join('\n\n')
+    .replace(/\{\{(memberSingular|memberPlural|unitSingular|unitPlural)\}\}/g,
+      (_, key: keyof Terminology) => terminology[key].replace(/([\\`*_{}[\]()#+.!>|\-])/g, '\\$1'));
 }

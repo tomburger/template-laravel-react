@@ -1,3 +1,3 @@
 # Rozložení lokality
 
-Rozložení zobrazuje jednotky v lokalitě pomocí obrázku na pozadí a tvarů.
+Rozložení zobrazuje záznamy z části **{{unitPlural}}** pomocí obrázku na pozadí a tvarů.

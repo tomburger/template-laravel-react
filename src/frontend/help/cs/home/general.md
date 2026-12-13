@@ -1,3 +1,3 @@
 # Domovská stránka
 
-Zde najdete svůj profil a informace o členství. Dostupné odkazy pro správu závisejí na vašich rolích.
+Zde najdete svůj profil a údaje související se záznamem **{{memberSingular}}**. Dostupné odkazy pro správu závisejí na vašich rolích.

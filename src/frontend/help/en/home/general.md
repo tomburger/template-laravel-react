@@ -1,3 +1,3 @@
 # Home
 
-View your profile and membership information here. The available administration links depend on your roles.
+View your profile and information associated with your **{{memberSingular}}** record here. The available administration links depend on your roles.

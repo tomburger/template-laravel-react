@@ -1,3 +1,3 @@
 # Zápisy a přidělení v sezóně
 
-Na této stránce se spravují členové, jednotky a přidělení v sezóně. Je dostupná vlastníkům dané sezóny.
+Na této stránce se spravují zápisy a přidělení v sezóně: {{memberPlural}}, {{unitPlural}}. Je dostupná vlastníkům dané sezóny.

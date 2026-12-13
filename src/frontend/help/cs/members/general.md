@@ -1,3 +1,3 @@
-# Členové
+# {{memberPlural}}
 
-V seznamu členů můžete vyhledávat a filtrovat. Každý člen je propojen s uživatelským účtem.
+V seznamu můžete vyhledávat a filtrovat. Každý záznam je propojen s uživatelským účtem.

@@ -1,3 +1,3 @@
-# Členství a rezervace
+# Profil a rezervace
 
-Upravte svůj profil nebo se staňte členem. Členové se mohou zapsat do otevřené sezóny, vybrat volnou jednotku, zobrazit platební údaje nebo zrušit přidělení.
+Upravte svůj profil nebo vytvořte záznam **{{memberSingular}}**. Poté se můžete zapsat do otevřené sezóny, vybrat volnou položku v části **{{unitPlural}}**, zobrazit platební údaje nebo zrušit přidělení.

@@ -1,3 +1,3 @@
-# Správa členů
+# {{memberPlural}}: správa
 
-Přidejte člena z existujícího uživatelského účtu, upravte jeho údaje nebo člena odeberte. Odebráním člena se uživatelský účet nesmaže.
+Přidejte záznam z existujícího uživatelského účtu, upravte jeho údaje nebo ho odeberte. Odebráním záznamu se uživatelský účet nesmaže.

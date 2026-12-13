@@ -4,16 +4,24 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
 let server;
-let getHelpContent;
+let resolveHelpContent;
+
+const terms = {
+  cs: { memberSingular: 'Pěstitel', memberPlural: 'Pěstitelé', unitSingular: 'Záhonek', unitPlural: 'Záhonky' },
+  en: { memberSingular: 'Grower', memberPlural: 'Growers', unitSingular: 'Bed', unitPlural: 'Beds' },
+};
+
+const getHelpContent = (path, language, user) =>
+  resolveHelpContent(path, language, user, terms[language] ?? terms.en);
 
 before(async () => {
   server = await createServer({
     configFile: false,
     root: fileURLToPath(new URL('../../', import.meta.url)),
-    server: { middlewareMode: true },
+    server: { middlewareMode: true, hmr: false },
     appType: 'custom',
   });
-  ({ getHelpContent } = await server.ssrLoadModule('/frontend/components/helpContent.ts'));
+  ({ getHelpContent: resolveHelpContent } = await server.ssrLoadModule('/frontend/components/helpContent.ts'));
 });
 
 after(async () => {
@@ -40,7 +48,12 @@ test('resolves every routed page in both languages', () => {
 
   for (const path of paths) {
     for (const language of ['en', 'cs']) {
-      assert.match(getHelpContent(path, language, null), /^# /, `${path} (${language})`);
+      const content = getHelpContent(path, language, {
+        ...user, is_admin: true, is_content_manager: true, is_community_manager: true,
+        is_pricing_manager: true, is_location_owner: true, is_season_owner: true,
+      });
+      assert.match(content, /^# /, `${path} (${language})`);
+      assert.doesNotMatch(content, /\{\{(?:member|unit)/, `${path} (${language})`);
     }
   }
   assert.match(getHelpContent('/admin/locations/1/layout', 'en', null), /^# Location layout/);
@@ -73,4 +86,16 @@ test('changes language and adds or removes ownership guidance', () => {
 test('reports missing pages and missing general translations', () => {
   assert.throws(() => getHelpContent('/unknown', 'en', user), /No help page/);
   assert.throws(() => getHelpContent('/', 'missing', user), /Missing general help/);
+});
+
+test('uses configured standalone terminology in general and role-specific help', () => {
+  const content = getHelpContent('/admin/locations/1', 'cs', { ...user, is_location_owner: true });
+  assert.match(content, /# Záhonky/);
+  assert.match(content, /# Záhonky: správa/);
+  assert.doesNotMatch(content, /\{\{(?:member|unit)/);
+
+  const members = getHelpContent('/admin/members', 'en', { ...user, is_community_manager: true });
+  assert.match(members, /# Growers/);
+  assert.match(members, /# Growers: management/);
+  assert.doesNotMatch(members, /\{\{(?:member|unit)/);
 });

@@ -1,3 +1,3 @@
-# Seznam členů
+# {{memberPlural}}: seznam
 
-Členy si můžete prohlížet a filtrovat. Změny vyžadují roli manažera komunity.
+Záznamy si můžete prohlížet a filtrovat. Změny vyžadují roli manažera komunity.

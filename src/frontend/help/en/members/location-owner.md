@@ -1,3 +1,3 @@
-# Member list
+# {{memberPlural}}: list
 
-You can view and filter members. Changes require the community manager role.
+You can view and filter records. Changes require the community manager role.

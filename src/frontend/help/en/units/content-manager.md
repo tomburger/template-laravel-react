@@ -1,3 +1,3 @@
-# Unit access
+# {{unitPlural}}: access
 
-You can view units. Adding, editing or deleting units requires ownership of the location.
+You can view records. Adding, editing or deleting them requires ownership of the location.

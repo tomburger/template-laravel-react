@@ -11,7 +11,7 @@ type SelectionUnit = {
   category: string | null;
   unit_season_id: number | null;
   availability: UnitAvailability;
-  occupants: string[];
+  holders: string[];
 };
 
 type SelectionLocation = {
@@ -72,7 +72,7 @@ const MemberUnitSelection: React.FC<Props> = ({ season, mode, onBack, onAllocate
   const selecting = mode === 'select' && canAllocate;
   const displayUnits = location?.units.map((unit) => ({
     ...unit,
-    tooltip: `${t(`home.unitAvailability.${unit.availability}`)}${unit.occupants.length ? `: ${unit.occupants.join(', ')}` : ''}`,
+    tooltip: `${t(`home.unitAvailability.${unit.availability}`)}${unit.holders.length ? `: ${unit.holders.join(', ')}` : ''}`,
   })) ?? [];
   const hasAvailableUnits = locations.some((item) => item.units.some((unit) => unit.availability === 'available'));
   const selected = location?.units.find((unit) => unit.id === selectedId && unit.availability === 'available');
@@ -141,14 +141,14 @@ const MemberUnitSelection: React.FC<Props> = ({ season, mode, onBack, onAllocate
             />
           ) : <div className="alert alert-warning">{t('home.layoutUnavailable')}</div>}
           <details key={`${location.id}-${hasLayout}`} className="mt-3" open={!hasLayout}>
-            <summary>{t('home.mapOccupants')}</summary>
+            <summary>{t('home.mapHolders')}</summary>
             {displayUnits.some((unit) => unit.availability === 'occupied') ? (
               <ul className="mt-2">
                 {displayUnits.filter((unit) => unit.availability === 'occupied').map((unit) => (
-                  <li key={unit.id}>{unit.code}: {unit.occupants.length ? unit.occupants.join(', ') : t('home.unitAvailability.occupied')}</li>
+                  <li key={unit.id}>{unit.code}: {unit.holders.length ? unit.holders.join(', ') : t('home.unitAvailability.occupied')}</li>
                 ))}
               </ul>
-            ) : <p className="text-muted mt-2">{t('home.mapNoOccupants')}</p>}
+            ) : <p className="text-muted mt-2">{t('home.mapNoHolders')}</p>}
           </details>
           {selecting && (
             <>

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 class MemberUnitSelectionController extends Controller
 {
     /**
-     * List locations, layouts and active occupants for an enrolled member.
+     * List locations, layouts and active holders for an enrolled member.
      *
      * @endpoint
      * @authenticated
@@ -54,7 +54,7 @@ class MemberUnitSelectionController extends Controller
                             'category' => $enrollment ? $enrollment->category : $unit->category,
                             'unit_season_id' => $enrollment?->id,
                             'availability' => ! $enrollment ? 'not_enrolled' : ($enrollment->occupied ? 'occupied' : 'available'),
-                            'occupants' => $enrollment
+                            'holders' => $enrollment
                                 ? $enrollment->allocations->map(fn (Allocation $allocation) => $allocation->memberSeason->member->last_name.' '.$allocation->memberSeason->member->first_name)->unique()->values()
                                 : [],
                         ];

@@ -60,7 +60,7 @@ class MemberSeasonMapTest extends TestCase
         $this->actingAs($viewer->user, 'sanctum')->getJson("/api/user/seasons/{$season->id}/units")->assertOk()
             ->assertJsonPath('can_allocate', true)
             ->assertJsonPath('locations.0.units.0.availability', 'occupied')
-            ->assertJsonPath('locations.0.units.0.occupants', ['Grower Alice', 'Grower Bob'])
+            ->assertJsonPath('locations.0.units.0.holders', ['Grower Alice', 'Grower Bob'])
             ->assertJsonPath('locations.0.units.1.availability', 'available')
             ->assertJsonPath('locations.0.units.1.unit_season_id', $free->id)
             ->assertJsonPath('locations.0.units.2.availability', 'not_enrolled')
@@ -119,7 +119,7 @@ class MemberSeasonMapTest extends TestCase
         $allocation->update(['status' => 'cancelled']);
         $this->getJson("/api/user/seasons/{$season->id}/units")->assertOk()
             ->assertJsonPath('can_allocate', true)->assertJsonPath('locations.0.units.0.availability', 'available')
-            ->assertJsonPath('locations.0.units.0.occupants', []);
+            ->assertJsonPath('locations.0.units.0.holders', []);
     }
 
     public function test_inconsistent_cross_season_allocation_does_not_expose_a_name(): void
@@ -136,7 +136,7 @@ class MemberSeasonMapTest extends TestCase
             'status' => 'pending', 'amount_due' => 100, 'variable_symbol' => '1']);
         $this->actingAs($viewer->user, 'sanctum')->getJson("/api/user/seasons/{$season->id}/units")->assertOk()
             ->assertJsonPath('locations.0.units.0.availability', 'occupied')
-            ->assertJsonPath('locations.0.units.0.occupants', [])
+            ->assertJsonPath('locations.0.units.0.holders', [])
             ->assertDontSee('Private Person')->assertDontSee('Person Private');
     }
 }

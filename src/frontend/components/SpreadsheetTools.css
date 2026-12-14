@@ -1,0 +1,21 @@
+.spreadsheet-print {
+  display: none;
+}
+
+@media print {
+  body > :not(.spreadsheet-print) {
+    display: none !important;
+  }
+  .spreadsheet-print {
+    display: block;
+  }
+  .spreadsheet-print table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  .spreadsheet-print th, .spreadsheet-print td {
+    border: 1px solid #888;
+    padding: 4px;
+    text-align: left;
+  }
+}

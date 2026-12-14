@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DirectorySpreadsheetController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\LocationLayoutController;
@@ -63,6 +64,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('/users/{id}/resend-verification-email', [UserController::class, 'resendVerificationEmail'])->middleware('management_access:admin');
 
     Route::get('/members/candidates', [MemberController::class, 'candidates'])->middleware('management_access:community-manager');
+    Route::get('/members/spreadsheet/template', [DirectorySpreadsheetController::class, 'memberTemplate'])->middleware('management_access:community-manager');
+    Route::post('/members/spreadsheet/export', [DirectorySpreadsheetController::class, 'exportMembers'])->middleware('management_access:read-members');
+    Route::post('/members/spreadsheet/preview', [DirectorySpreadsheetController::class, 'previewMembers'])->middleware('management_access:community-manager');
+    Route::post('/members/spreadsheet/import', [DirectorySpreadsheetController::class, 'importMembers'])->middleware('management_access:community-manager');
     Route::get('/members', [MemberController::class, 'index'])->middleware('management_access:read-members');
     Route::post('/members', [MemberController::class, 'store'])->middleware('management_access:community-manager');
     Route::put('/members/{member}', [MemberController::class, 'update'])->middleware('management_access:community-manager');
@@ -114,6 +119,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('/locations/{location}/layout', [LocationLayoutController::class, 'update'])->middleware('management_access:own-location');
     Route::delete('/locations/{location}/layout', [LocationLayoutController::class, 'destroy'])->middleware('management_access:own-location');
     Route::get('/locations/{location}/units', [UnitController::class, 'index'])->middleware('management_access:read');
+    Route::get('/locations/{location}/units/spreadsheet/template', [DirectorySpreadsheetController::class, 'unitTemplate'])->middleware('management_access:own-location');
+    Route::get('/locations/{location}/units/spreadsheet/export', [DirectorySpreadsheetController::class, 'exportUnits'])->middleware('management_access:read');
+    Route::post('/locations/{location}/units/spreadsheet/preview', [DirectorySpreadsheetController::class, 'previewUnits'])->middleware('management_access:own-location');
+    Route::post('/locations/{location}/units/spreadsheet/import', [DirectorySpreadsheetController::class, 'importUnits'])->middleware('management_access:own-location');
     Route::post('/locations/{location}/units', [UnitController::class, 'store'])->middleware('management_access:own-location');
     Route::match(['put', 'patch'], '/locations/{location}/units/{unit}', [UnitController::class, 'update'])->middleware('management_access:own-location');
     Route::delete('/locations/{location}/units/{unit}', [UnitController::class, 'destroy'])->middleware('management_access:own-location');

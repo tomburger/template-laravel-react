@@ -23,6 +23,7 @@ src/
 ## Prerequisites
 
 - PHP 8.1+
+- PHP extensions required by Composer, including ZIP, GD, XML and mbstring
 - Composer
 - Node.js 20+
 - npm
@@ -139,6 +140,21 @@ search, role, status and membership filters, and pagination with
 10 to 100 users per page. Pagination is applied to the filtered results.
 The members table offers search by name, email or phone, a category filter
 (including members without a category), and the same pagination controls.
+Member and location-unit screens support XLSX export and printing. Member
+exports and printouts include all rows matching the current filters, not just
+the current page. Community managers can import members; location owners can
+import units for their locations. Download the empty template to see the
+required column names. Files are limited to 5 MB and 5,000 data rows; keep
+phone numbers and unit codes as text to preserve leading zeroes. Preview
+proposed changes before applying them. Duplicate, invalid and deactivated
+account rows are skipped; existing records are matched case-insensitively by
+email or by unit code within the location. Unchanged rows are omitted from
+the preview and are not updated. A changed file or record requires
+a fresh preview. New member accounts are unverified and receive separate
+verification and password-setup emails; consent is not granted by the import.
+If email delivery fails, the import reports the affected addresses and users
+can request the missing emails again. In local or log-mail mode the messages
+are logged rather than delivered.
 Administrators and pricing managers can search and paginate the payments table,
 filter it by linked allocation status or unlinked payments, and open a payment
 to see all of its transaction fields. Only actual settlements are shown as

@@ -13,23 +13,24 @@ class MailService
      * On local environment, prints the email to the PHP console instead.
      * Uses PHP native mail() instead of Symfony Mailer for better host compatibility.
      */
-    public function send(string $recipientEmail, string $recipientName, Mailable $mailable): void
+    public function send(string $recipientEmail, string $recipientName, Mailable $mailable): bool
     {
         if (app()->environment('local')) {
             $this->logEmail($recipientEmail, $recipientName, $mailable);
+            return true;
         } else {
-            $this->sendNativeMail($recipientEmail, $recipientName, $mailable);
+            return $this->sendNativeMail($recipientEmail, $recipientName, $mailable);
         }
     }
 
     /**
      * Send email using PHP native mail() function.
      */
-    private function sendNativeMail(string $recipientEmail, string $recipientName, Mailable $mailable): void
+    private function sendNativeMail(string $recipientEmail, string $recipientName, Mailable $mailable): bool
     {
         if (config('mail.default') === 'log') {
             $this->logEmail($recipientEmail, $recipientName, $mailable);
-            return;
+            return true;
         }
 
         $subject = $mailable->envelope()->subject ?? '(no subject)';
@@ -56,6 +57,8 @@ class MailService
                 'from' => $fromEmail,
             ]);
         }
+
+        return $result;
     }
 
     /**

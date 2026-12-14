@@ -7,6 +7,7 @@ import { useConfirm } from '../components/useConfirm';
 import RightDrawer from '../components/RightDrawer';
 import TableFilters from '../components/TableFilters';
 import TablePagination from '../components/TablePagination';
+import SpreadsheetTools from '../components/SpreadsheetTools';
 import { usePagination } from '../components/usePagination';
 import { getEndpoints } from '../services/endpoints/endpoints';
 import { Member, UserOption, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
@@ -162,6 +163,17 @@ const AdminMembers: React.FC = () => {
               ...categories.map((category) => ({ value: `category:${category}`, label: category })),
             ]}
             onFilterChange={(value) => { setCategoryFilter(value); setPage(1); }}
+          />
+
+          <SpreadsheetTools
+            baseUrl="/api/members/spreadsheet"
+            title={t('adminMembers.title')}
+            columns={[t('adminMembers.name'), t('common.email'), t('adminMembers.phone'), t('adminMembers.category')]}
+            rows={filteredMembers.map((member) => [`${member.last_name} ${member.first_name}`, member.email ?? '', member.phone_number ?? '', member.category ?? ''])}
+            memberIds={filteredMembers.map((member) => member.id)}
+            canImport={!!user?.is_community_manager}
+            loading={loading}
+            onImported={load}
           />
 
           {error && <div className="alert alert-danger">{error}</div>}

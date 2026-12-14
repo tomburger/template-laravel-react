@@ -5,6 +5,7 @@ import PageLayout from '../components/PageLayout';
 import { useAuth } from '../context/AuthContext';
 import { useConfirm } from '../components/useConfirm';
 import RightDrawer from '../components/RightDrawer';
+import SpreadsheetTools from '../components/SpreadsheetTools';
 import { getEndpoints } from '../services/endpoints/endpoints';
 import { Location, Unit, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
 
@@ -100,6 +101,16 @@ const AdminUnits: React.FC = () => {
             </button>}
           </div>
 
+          <SpreadsheetTools
+            key={locationId}
+            baseUrl={`/api/locations/${locationId}/units/spreadsheet`}
+            title={t('adminUnits.title', { location: location?.name ?? '' })}
+            columns={[t('adminUnits.code'), t('adminUnits.category')]}
+            rows={units.map((unit) => [unit.code, unit.category ?? ''])}
+            canImport={canEdit}
+            loading={loading}
+            onImported={load}
+          />
           {error && <div className="alert alert-danger">{error}</div>}
 
           {loading ? (

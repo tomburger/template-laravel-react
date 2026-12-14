@@ -1,6 +1,32 @@
 import type en from './en';
 
 const cs: typeof en = {
+  spreadsheet: {
+    export: 'Export XLSX',
+    print: 'Tisk',
+    import: 'Import XLSX',
+    template: 'Stáhnout prázdnou šablonu',
+    file: 'Soubor XLSX (nejvýše 5 MB)',
+    preview: 'Náhled',
+    instructions: 'Použijte záhlaví šablony. Kódy a telefonní čísla ponechte jako text, aby se zachovaly úvodní nuly. Soubor může obsahovat nejvýše 5 000 řádků.',
+    previewHint: 'Zkontrolujte navržené změny. Neplatné a duplicitní řádky se přeskočí.',
+    memberInvitationHint: 'Nové účty obdrží e-mail k ověření a nastavení hesla.',
+    row: 'Řádek',
+    action: 'Výsledek',
+    create: 'Vytvořit',
+    update: 'Aktualizovat',
+    link: 'Připojit existující účet',
+    invalid: 'Přeskočit',
+    apply: 'Použít platné řádky',
+    unchanged: 'Počet vynechaných nezměněných řádků: {{count}}.',
+    noChanges: 'Žádné změny k importu.',
+    result: 'Vytvořeno: {{created}}, aktualizováno: {{updated}}, připojeno: {{linked}}, neplatné: {{invalid}}, nezměněné: {{unchanged}}.',
+    emailFailed: 'Některé e-maily se nepodařilo odeslat. Požádejte dotčené uživatele, aby si chybějící e-mail vyžádali na příslušné stránce:',
+    verification: 'ověřovací e-mail',
+    password: 'e-mail pro nastavení hesla',
+    failed: 'Operace se souborem se nezdařila.',
+    fields: { first_name: 'Jméno', last_name: 'Příjmení', phone_number: 'Telefon', category: 'Kategorie' },
+  },
   common: {
     email: 'E-mail',
     password: 'Heslo',

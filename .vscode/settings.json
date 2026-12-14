@@ -4,5 +4,10 @@
         "git commit": true,
         "git push": true,
         "git -C c:/dev/private/template-laravel-react": true
-    }
+    },
+    "phpunit.phpunit": "${workspaceFolder}/src/vendor/bin/phpunit",
+    "phpunit.args": [
+        "--configuration",
+        "${workspaceFolder}/src/phpunit.xml"
+    ]
 }

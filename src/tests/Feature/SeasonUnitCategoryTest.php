@@ -32,10 +32,10 @@ class SeasonUnitCategoryTest extends TestCase
         $owner = User::create(['name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'password']);
         $memberUser = User::create(['name' => 'Member', 'email' => 'member@example.test', 'password' => 'password']);
         $member = Member::create(['id' => $memberUser->id, 'first_name' => 'First', 'last_name' => 'Last']);
-        $season = Season::create(['name' => 'Season', 'start_date' => '2026-01-01', 'end_date' => '2026-12-31']);
+        $season = Season::create(['name' => 'Season', 'start_date' => '2026-01-01', 'end_date' => '2026-12-31', 'variable_symbol_code' => '01']);
         $season->owners()->attach($owner);
         $memberEnrollment = $season->memberSeasons()->create(['member_id' => $member->id]);
-        $location = Location::create(['name' => 'Location']);
+        $location = Location::create(['name' => 'Location', 'variable_symbol_code' => '01']);
         $unit = $location->units()->create(['code' => 'A', 'category' => 'General']);
         $enrollment = $season->unitSeasons()->create(['unit_id' => $unit->id, 'category' => 'General']);
         $existing = Allocation::create([

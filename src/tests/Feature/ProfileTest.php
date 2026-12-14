@@ -89,8 +89,9 @@ class ProfileTest extends TestCase
     public function test_registration_can_record_explicit_privacy_consent_or_leave_it_unset(): void
     {
         $this->app->instance(MailService::class, new class extends MailService {
-            public function send(string $recipientEmail, string $recipientName, Mailable $mailable): void
+            public function send(string $recipientEmail, string $recipientName, Mailable $mailable): bool
             {
+                return true;
             }
         });
         $registration = [

@@ -102,11 +102,11 @@ class SeasonAllocationBulkTest extends TestCase
         $memberUser = User::create(['name' => 'Member', 'email' => 'member@example.test', 'password' => 'password']);
         $member = Member::create(['id' => $memberUser->id, 'first_name' => 'First', 'last_name' => 'Last']);
         $source = Season::create(['name' => 'Source', 'start_date' => '2025-01-01', 'end_date' => '2025-12-31']);
-        $destination = Season::create(['name' => 'Destination', 'start_date' => '2026-01-01', 'end_date' => '2026-12-31']);
+        $destination = Season::create(['name' => 'Destination', 'start_date' => '2026-01-01', 'end_date' => '2026-12-31', 'variable_symbol_code' => '01']);
         $destination->owners()->attach($owner);
         $sourceMember = $source->memberSeasons()->create(['member_id' => $member->id]);
         $targetMember = $destination->memberSeasons()->create(['member_id' => $member->id, 'category' => 'Eligible']);
-        $location = Location::create(['name' => 'Location']);
+        $location = Location::create(['name' => 'Location', 'variable_symbol_code' => '01']);
         $units = [];
         foreach (['A', 'B', 'C', 'D', 'E'] as $code) {
             $units[$code] = $location->units()->create(['code' => $code]);
@@ -134,7 +134,7 @@ class SeasonAllocationBulkTest extends TestCase
         $this->assertSame($targetMember->id, $copy->member_season_id);
         $this->assertSame('pending', $copy->status);
         $this->assertSame('250.00', $copy->amount_due);
-        $this->assertSame('1000000001', $copy->variable_symbol);
+        $this->assertSame('1010100001', $copy->variable_symbol);
         $this->postJson("/api/seasons/{$destination->id}/allocations/copy", ['source_season_id' => $source->id])
             ->assertOk()->assertJsonPath('copied', 0)->assertJsonPath('skipped_occupied', 2);
     }

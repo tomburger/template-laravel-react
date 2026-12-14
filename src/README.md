@@ -102,8 +102,14 @@ php artisan scribe:generate --no-interaction --force
 Backend tests:
 
 ```bash
-php artisan test
+php vendor/bin/phpunit
 ```
+
+From the repository root, VS Code's Testing view discovers these tests using
+the recommended PHPUnit & Pest Test Explorer extension. Install the recommended
+extension in the VS Code installation you use and run individual tests from
+the Testing view. The test configuration uses an in-memory SQLite database and
+an isolated array cache.
 
 ## Authentication
 

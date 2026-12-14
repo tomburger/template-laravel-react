@@ -29,20 +29,25 @@ class ManagementRoleAccessTest extends TestCase
         $contentManager->forceFill(['is_content_manager' => true])->save();
         $this->actingAs($contentManager, 'sanctum');
 
+        $this->getJson('/api/members')->assertForbidden();
+
         $this->postJson('/api/locations', [
             'name' => 'Location',
+            'variable_symbol_code' => '01',
             'owner_ids' => [$contentManager->id],
         ])->assertCreated();
 
         $this->postJson('/api/seasons', [
             'name' => 'Season',
+            'variable_symbol_code' => '01',
             'start_date' => '2026-01-01',
             'end_date' => '2026-12-31',
             'owner_ids' => [$contentManager->id],
         ])->assertCreated();
 
         $this->getJson('/api/users')->assertOk();
-        $this->getJson('/api/members')->assertForbidden();
+        $this->getJson('/api/members')->assertOk();
+        $this->postJson('/api/members', [])->assertForbidden();
         $this->getJson('/api/pricing-rules')->assertForbidden();
         $this->getJson('/api/payments')->assertForbidden();
     }

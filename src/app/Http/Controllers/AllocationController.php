@@ -11,6 +11,7 @@ use App\Models\Season;
 use App\Models\UnitSeason;
 use App\Services\PricingService;
 use App\Services\AllocationService;
+use App\Services\PaymentProcessingLock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,7 @@ class AllocationController extends Controller
         }
 
         $allocation = DB::transaction(function () use ($memberSeason, $unitSeason, $rule, $season, $allocations) {
+            PaymentProcessingLock::acquire();
             $allocations->lockSeason($season->id);
             $taken = Allocation::where('unit_season_id', $unitSeason->id)
                 ->where('status', '!=', Allocation::STATUS_CANCELLED)
@@ -101,9 +103,11 @@ class AllocationController extends Controller
      * @responseField deleted integer Number of allocations removed.
      * @responseField retained integer Number of allocations retained.
      */
-    public function destroyEligible(Season $season): JsonResponse
+    public function destroyEligible(Season $season, AllocationService $allocations): JsonResponse
     {
-        $result = DB::transaction(function () use ($season) {
+        $result = DB::transaction(function () use ($season, $allocations) {
+            PaymentProcessingLock::acquire();
+            $allocations->lockSeason($season->id);
             $query = Allocation::whereHas('unitSeason', fn ($q) => $q->where('season_id', $season->id));
             $deleted = (clone $query)
                 ->whereIn('status', [Allocation::STATUS_PENDING, Allocation::STATUS_CANCELLED])
@@ -128,17 +132,19 @@ class AllocationController extends Controller
      * @responseField recalculated integer Number of allocations recalculated.
      * @responseField skipped_no_rule integer Number without a matching pricing rule.
      */
-    public function recalculate(Season $season, PricingService $pricing): JsonResponse
+    public function recalculate(Season $season, PricingService $pricing, AllocationService $allocations): JsonResponse
     {
-        $result = DB::transaction(function () use ($season, $pricing) {
-            $allocations = Allocation::with(['memberSeason', 'unitSeason'])
+        $result = DB::transaction(function () use ($season, $pricing, $allocations) {
+            PaymentProcessingLock::acquire();
+            $allocations->lockSeason($season->id);
+            $pendingAllocations = Allocation::with(['memberSeason', 'unitSeason'])
                 ->whereHas('unitSeason', fn ($q) => $q->where('season_id', $season->id))
                 ->where('status', Allocation::STATUS_PENDING)
                 ->lockForUpdate()
                 ->get();
             $result = ['recalculated' => 0, 'skipped_no_rule' => 0];
 
-            foreach ($allocations as $allocation) {
+            foreach ($pendingAllocations as $allocation) {
                 $rule = $pricing->resolve($season->id, $allocation->unitSeason->category, $allocation->memberSeason->category);
                 if (! $rule) {
                     $result['skipped_no_rule']++;
@@ -180,6 +186,7 @@ class AllocationController extends Controller
         ]);
 
         $result = DB::transaction(function () use ($season, $pricing, $data, $allocations) {
+            PaymentProcessingLock::acquire();
             $allocations->lockSeason($season->id);
             $members = $season->memberSeasons()->get()->keyBy('member_id');
             $units = $season->unitSeasons()->get()->keyBy('unit_id');
@@ -262,22 +269,22 @@ class AllocationController extends Controller
      * @bodyParam variable_symbol string required Variable symbol, up to 10 digits, unique.
      * @bodyParam status string required The status: pending, confirmed, paid or cancelled.
      */
-    public function update(UpdateAllocationRequest $request, Allocation $allocation): JsonResponse
+    public function update(UpdateAllocationRequest $request, Allocation $allocation, AllocationService $allocations): JsonResponse
     {
         $data = $request->validated();
 
-        if ($data['status'] !== $allocation->status && ! $allocation->canTransitionTo($data['status'])) {
-            return response()->json(['message' => "Status cannot change from {$allocation->status} to {$data['status']}"], 422);
-        }
+        return DB::transaction(function () use ($allocation, $allocations, $data) {
+            PaymentProcessingLock::acquire();
+            $current = Allocation::with('unitSeason')->findOrFail($allocation->id);
+            $allocations->lockSeason($current->unitSeason->season_id);
+            $locked = Allocation::with(self::WITH)->lockForUpdate()->findOrFail($allocation->id);
+            if ($data['status'] !== $locked->status && ! $locked->canTransitionTo($data['status'])) {
+                return response()->json(['message' => "Status cannot change from {$locked->status} to {$data['status']}"], 422);
+            }
+            $locked->update($data);
 
-        $updated = Allocation::whereKey($allocation->id)
-            ->where('status', $allocation->status)
-            ->update($data);
-        if (! $updated && ! Allocation::whereKey($allocation->id)->where('status', $allocation->status)->exists()) {
-            return response()->json(['message' => 'The allocation has changed. Please reload and try again.'], 409);
-        }
-
-        return response()->json(['allocation' => $this->present($allocation->refresh()->load(self::WITH))]);
+            return response()->json(['allocation' => $this->present($locked->refresh()->load(self::WITH))]);
+        });
     }
 
     /**
@@ -291,22 +298,22 @@ class AllocationController extends Controller
      * @urlParam allocation integer required The allocation ID.
      * @bodyParam status string required The new status: pending, confirmed, paid or cancelled.
      */
-    public function updateStatus(UpdateAllocationStatusRequest $request, Allocation $allocation): JsonResponse
+    public function updateStatus(UpdateAllocationStatusRequest $request, Allocation $allocation, AllocationService $allocations): JsonResponse
     {
         $status = $request->validated('status');
 
-        if (! $allocation->canTransitionTo($status)) {
-            return response()->json(['message' => "Status cannot change from {$allocation->status} to {$status}"], 422);
-        }
+        return DB::transaction(function () use ($allocation, $allocations, $status) {
+            PaymentProcessingLock::acquire();
+            $current = Allocation::with('unitSeason')->findOrFail($allocation->id);
+            $allocations->lockSeason($current->unitSeason->season_id);
+            $locked = Allocation::with(self::WITH)->lockForUpdate()->findOrFail($allocation->id);
+            if (! $locked->canTransitionTo($status)) {
+                return response()->json(['message' => "Status cannot change from {$locked->status} to {$status}"], 422);
+            }
+            $locked->update(['status' => $status]);
 
-        $updated = Allocation::whereKey($allocation->id)
-            ->where('status', $allocation->status)
-            ->update(['status' => $status]);
-        if (! $updated) {
-            return response()->json(['message' => 'The allocation has changed. Please reload and try again.'], 409);
-        }
-
-        return response()->json(['allocation' => $this->present($allocation->refresh()->load(self::WITH))]);
+            return response()->json(['allocation' => $this->present($locked->refresh()->load(self::WITH))]);
+        });
     }
 
     /**
@@ -318,21 +325,26 @@ class AllocationController extends Controller
      * @authenticated
      * @urlParam allocation integer required The allocation ID.
      */
-    public function destroy(Allocation $allocation): JsonResponse
+    public function destroy(Allocation $allocation, AllocationService $allocations): JsonResponse
     {
-        if (! in_array($allocation->status, [Allocation::STATUS_PENDING, Allocation::STATUS_CANCELLED], true)) {
-            return response()->json(['message' => 'Only pending or cancelled allocations can be deleted'], 409);
-        }
+        return DB::transaction(function () use ($allocation, $allocations) {
+            PaymentProcessingLock::acquire();
+            $current = Allocation::with('unitSeason')->findOrFail($allocation->id);
+            $allocations->lockSeason($current->unitSeason->season_id);
+            $locked = Allocation::lockForUpdate()->findOrFail($allocation->id);
+            if (! in_array($locked->status, [Allocation::STATUS_PENDING, Allocation::STATUS_CANCELLED], true)) {
+                return response()->json(['message' => 'Only pending or cancelled allocations can be deleted'], 409);
+            }
+            $deleted = Allocation::whereKey($locked->id)
+                ->whereIn('status', [Allocation::STATUS_PENDING, Allocation::STATUS_CANCELLED])
+                ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('settlements')->whereColumn('settlements.allocation_id', 'allocations.id'))
+                ->delete();
+            if (! $deleted) {
+                return response()->json(['message' => 'The allocation has changed or has settlements and cannot be deleted'], 409);
+            }
 
-        $deleted = Allocation::whereKey($allocation->id)
-            ->whereIn('status', [Allocation::STATUS_PENDING, Allocation::STATUS_CANCELLED])
-            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('settlements')->whereColumn('settlements.allocation_id', 'allocations.id'))
-            ->delete();
-        if (! $deleted) {
-            return response()->json(['message' => 'The allocation has changed or has settlements and cannot be deleted'], 409);
-        }
-
-        return response()->json(['message' => 'Allocation deleted']);
+            return response()->json(['message' => 'Allocation deleted']);
+        });
     }
 
     /**

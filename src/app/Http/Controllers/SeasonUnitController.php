@@ -6,8 +6,11 @@ use App\Http\Requests\EnrollUnitRequest;
 use App\Models\Season;
 use App\Models\Unit;
 use App\Models\UnitSeason;
+use App\Services\AllocationService;
+use App\Services\PaymentProcessingLock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SeasonUnitController extends Controller
 {
@@ -90,16 +93,20 @@ class SeasonUnitController extends Controller
      * @bodyParam category string nullable required Season-specific category, or null.
      * @responseField enrollment object Updated enrollment.
      */
-    public function update(Request $request, Season $season, UnitSeason $unitSeason): JsonResponse
+    public function update(Request $request, Season $season, UnitSeason $unitSeason, AllocationService $allocations): JsonResponse
     {
         abort_unless($unitSeason->season_id === $season->id, 404);
 
         $data = $request->validate([
             'category' => 'present|nullable|string|max:100',
         ]);
-        $unitSeason->update($data);
+        DB::transaction(function () use ($season, $unitSeason, $allocations, $data) {
+            PaymentProcessingLock::acquire();
+            $allocations->lockSeason($season->id);
+            UnitSeason::whereKey($unitSeason->id)->lockForUpdate()->firstOrFail()->update($data);
+        });
 
-        return response()->json(['enrollment' => $this->present($unitSeason->load('unit.location'))]);
+        return response()->json(['enrollment' => $this->present($unitSeason->fresh()->load('unit.location'))]);
     }
 
     /**

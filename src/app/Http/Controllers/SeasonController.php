@@ -7,6 +7,8 @@ use App\Http\Requests\UpdateSeasonRequest;
 use App\Models\Member;
 use App\Models\Season;
 use App\Models\Unit;
+use App\Services\AllocationService;
+use App\Services\PaymentProcessingLock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -88,20 +90,23 @@ class SeasonController extends Controller
      * @bodyParam end_date string required End date (Y-m-d), not before the start date.
      * @bodyParam status string Status: preparation, reserved, open or closed. If omitted, the current status is retained. Example: open
      */
-    public function update(UpdateSeasonRequest $request, Season $season): JsonResponse
+    public function update(UpdateSeasonRequest $request, Season $season, AllocationService $allocations): JsonResponse
     {
         $data = $request->validated();
         $ownerIds = $data['owner_ids'] ?? null;
         unset($data['owner_ids']);
 
-        DB::transaction(function () use ($season, $data, $ownerIds) {
-            $season->update($data);
+        DB::transaction(function () use ($season, $data, $ownerIds, $allocations) {
+            PaymentProcessingLock::acquire();
+            $allocations->lockSeason($season->id);
+            $locked = Season::whereKey($season->id)->lockForUpdate()->firstOrFail();
+            $locked->update($data);
             if ($ownerIds !== null) {
-                $season->owners()->sync($ownerIds);
+                $locked->owners()->sync($ownerIds);
             }
         });
 
-        return response()->json(['season' => $season->load('owners:id,name,email')]);
+        return response()->json(['season' => $season->fresh()->load('owners:id,name,email')]);
     }
 
     /**
@@ -114,15 +119,19 @@ class SeasonController extends Controller
      * @bodyParam status string required Status: preparation, reserved, open or closed. Example: open
      * @responseField season object Updated season including owners.
      */
-    public function updateStatus(Request $request, Season $season): JsonResponse
+    public function updateStatus(Request $request, Season $season, AllocationService $allocations): JsonResponse
     {
         $data = $request->validate([
             'status' => ['required', 'string', Rule::in(Season::STATUSES)],
         ]);
 
-        $season->update($data);
+        DB::transaction(function () use ($season, $data, $allocations) {
+            PaymentProcessingLock::acquire();
+            $allocations->lockSeason($season->id);
+            Season::whereKey($season->id)->lockForUpdate()->firstOrFail()->update($data);
+        });
 
-        return response()->json(['season' => $season->load('owners:id,name,email')]);
+        return response()->json(['season' => $season->fresh()->load('owners:id,name,email')]);
     }
 
     /**

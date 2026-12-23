@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Resources\MemberAllocationData;
 use App\Models\Allocation;
 use App\Models\Season;
+use App\Services\AllocationService;
+use App\Services\PaymentProcessingLock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class MemberAllocationController extends Controller
 {
@@ -44,16 +47,21 @@ class MemberAllocationController extends Controller
      * @authenticated
      * @urlParam allocation integer required The allocation ID.
      */
-    public function cancel(Request $request, int $allocation): JsonResponse
+    public function cancel(Request $request, int $allocation, AllocationService $allocations): JsonResponse
     {
         $member = $this->currentMember($request);
         $visible = $this->visibleAllocations($member->id)->whereKey($allocation);
         abort_unless((clone $visible)->exists(), 404);
 
-        $updated = $visible
-            ->whereIn('status', [Allocation::STATUS_PENDING, Allocation::STATUS_CONFIRMED])
-            ->update(['status' => Allocation::STATUS_CANCELLED]);
-        abort_unless($updated, 409, 'This allocation can no longer be cancelled.');
+        DB::transaction(function () use ($visible, $allocation, $allocations) {
+            PaymentProcessingLock::acquire();
+            $current = Allocation::with('unitSeason')->findOrFail($allocation);
+            $allocations->lockSeason($current->unitSeason->season_id);
+            $locked = (clone $visible)->lockForUpdate()->find($allocation);
+            abort_unless($locked && in_array($locked->status, [Allocation::STATUS_PENDING, Allocation::STATUS_CONFIRMED], true),
+                409, 'This allocation can no longer be cancelled.');
+            $locked->update(['status' => Allocation::STATUS_CANCELLED]);
+        });
 
         return response()->json(['status' => Allocation::STATUS_CANCELLED]);
     }

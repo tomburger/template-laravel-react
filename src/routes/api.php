@@ -11,6 +11,7 @@ use App\Http\Controllers\MemberSeasonController;
 use App\Http\Controllers\MemberUnitSelectionController;
 use App\Http\Controllers\AllocationController;
 use App\Http\Controllers\AllocationSwitchController;
+use App\Http\Controllers\AllocationSwapController;
 use App\Http\Controllers\AllocationExpiryController;
 use App\Http\Controllers\PricingRuleController;
 use App\Http\Controllers\PaymentController;
@@ -59,6 +60,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/user/allocations/{allocation}/cancel', [MemberAllocationController::class, 'cancel']);
     Route::get('/allocations/{allocation}/switch', [AllocationSwitchController::class, 'show']);
     Route::post('/allocations/{allocation}/switch', [AllocationSwitchController::class, 'switch']);
+    Route::get('/user/allocation-swaps', [AllocationSwapController::class, 'inbox']);
+    Route::post('/allocations/{allocation}/swaps', [AllocationSwapController::class, 'store']);
+    Route::get('/allocation-swaps/{allocationSwap}', [AllocationSwapController::class, 'show']);
+    Route::post('/allocation-swaps/{allocationSwap}/accept', [AllocationSwapController::class, 'accept']);
+    Route::post('/allocation-swaps/{allocationSwap}/reject', [AllocationSwapController::class, 'reject']);
+    Route::post('/allocation-swaps/{allocationSwap}/withdraw', [AllocationSwapController::class, 'withdraw']);
 });
 
 Route::middleware(['auth:sanctum'])->group(function () {
@@ -94,6 +101,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('/seasons/{season}/allocations/copy', [AllocationController::class, 'copy'])->middleware('management_access:own-season');
     Route::get('/seasons/{season}/allocation-expiry', [AllocationExpiryController::class, 'preview'])->middleware('management_access:own-season');
     Route::post('/seasons/{season}/allocation-expiry', [AllocationExpiryController::class, 'expire'])->middleware('management_access:own-season');
+    Route::get('/seasons/{season}/allocation-swaps', [AllocationSwapController::class, 'ownerIndex']);
+    Route::delete('/seasons/{season}/allocation-swaps/{allocationSwap}', [AllocationSwapController::class, 'ownerRemove']);
     Route::get('/allocations/{allocation}/price', [AllocationController::class, 'previewPrice'])->middleware('management_access:own-allocation');
     Route::put('/allocations/{allocation}', [AllocationController::class, 'update'])->middleware('management_access:own-allocation');
     Route::put('/allocations/{allocation}/status', [AllocationController::class, 'updateStatus'])->middleware('management_access:own-allocation');

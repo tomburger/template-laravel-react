@@ -20,7 +20,9 @@ export type MemberAllocation = {
   payment_bank_code: string | null;
 };
 
-const MemberAllocations: React.FC<{ onCancelled: () => void; onShowPayment: (allocation: MemberAllocation) => void }> = ({ onCancelled, onShowPayment }) => {
+const MemberAllocations: React.FC<{ onCancelled: () => void; onShowPayment: (allocation: MemberAllocation) => void; refreshKey: number }> = ({
+  onCancelled, onShowPayment, refreshKey,
+}) => {
   const { t, i18n } = useTranslation();
   const { confirm, dialog } = useConfirm();
   const [allocations, setAllocations] = useState<MemberAllocation[]>([]);
@@ -52,7 +54,7 @@ const MemberAllocations: React.FC<{ onCancelled: () => void; onShowPayment: (all
 
     void load();
     return () => controller.abort();
-  }, [refresh, includeHistory]);
+  }, [refresh, includeHistory, refreshKey]);
 
   useEffect(() => () => cancelController.current?.abort(), []);
 

@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Unit } from '../services/apiHelpers';
 
 type ViewerUnit = Pick<Unit, 'id' | 'code' | 'category'> & { tooltip?: string };
-export type UnitAvailability = 'not_enrolled' | 'occupied' | 'available' | 'current';
-type SelectableUnit = ViewerUnit & { availability: UnitAvailability };
+export type UnitAvailability = 'not_enrolled' | 'occupied' | 'available' | 'current' | 'swap_proposer' | 'swap_recipient';
+type SelectableUnit = ViewerUnit & { availability: UnitAvailability; selectable?: boolean };
 
 interface Props {
   imageUrl: string;
@@ -58,7 +58,10 @@ const sanitizeSvg = (source: string, size: { width: number; height: number } | n
 
   const coloredUnits = selection?.units ?? availability;
   if (coloredUnits) {
-    const colors: Record<UnitAvailability, string> = { not_enrolled: '#6c757d', occupied: '#dc3545', available: '#198754', current: '#6f42c1' };
+    const colors: Record<UnitAvailability, string> = {
+      not_enrolled: '#6c757d', occupied: '#dc3545', available: '#198754', current: '#6f42c1',
+      swap_proposer: '#0d6efd', swap_recipient: '#fd7e14',
+    };
     root.querySelectorAll('[id^="unit-"]').forEach((node) => {
       const match = node.id.match(UNIT_ID);
       const unit = match ? coloredUnits.find((item) => item.id === Number(match[1])) : undefined;
@@ -67,7 +70,7 @@ const sanitizeSvg = (source: string, size: { width: number; height: number } | n
       [node, ...Array.from(node.querySelectorAll('path, polygon, polyline, rect, circle, ellipse, line'))].forEach((shape) => {
         shape.setAttribute('style', `fill:${color};fill-opacity:0.5;stroke:${color};stroke-width:3`);
       });
-      if (selection && unit.availability === 'available') node.setAttribute('cursor', 'pointer');
+      if (selection && (unit.selectable ?? unit.availability === 'available')) node.setAttribute('cursor', 'pointer');
       if (clickable && unit.availability !== 'not_enrolled') {
         node.setAttribute('cursor', 'pointer');
         node.setAttribute('tabindex', '0');
@@ -118,7 +121,7 @@ const LocationLayoutViewer: React.FC<Props> = ({ imageUrl, svg, units = [], avai
     const match = (target as Element).closest?.('[id^="unit-"]')?.id.match(UNIT_ID);
     if (!match) return;
     const id = Number(match[1]);
-    if (selection?.units.some((unit) => unit.id === id && unit.availability === 'available')) {
+    if (selection?.units.some((unit) => unit.id === id && (unit.selectable ?? unit.availability === 'available'))) {
       selection.onSelect(id);
     } else if (onUnitClick && availability?.some((unit) => unit.id === id && unit.availability !== 'not_enrolled')) {
       onUnitClick(id);

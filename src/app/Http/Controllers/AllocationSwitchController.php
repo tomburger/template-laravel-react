@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Allocation;
 use App\Models\Season;
 use App\Services\AllocationService;
+use App\Services\AllocationPaymentService;
+use App\Services\AllocationSwapService;
 use App\Services\PaymentProcessingLock;
 use App\Services\PricingService;
 use Brick\Math\BigDecimal;
@@ -26,7 +28,7 @@ class AllocationSwitchController extends Controller
         abort_if($allocation->status === Allocation::STATUS_CANCELLED, 409, 'Cancelled allocations cannot be switched.');
     }
 
-    public function show(Request $request, Allocation $allocation, LocationLayoutController $layouts, PricingService $pricing): JsonResponse
+    public function show(Request $request, Allocation $allocation, LocationLayoutController $layouts, PricingService $pricing, AllocationPaymentService $payments, AllocationSwapService $swaps): JsonResponse
     {
         $allocation->load(['memberSeason.member', 'unitSeason.season', 'unitSeason.unit.location']);
         $this->authorizeSwitch($request, $allocation);
@@ -38,11 +40,35 @@ class AllocationSwitchController extends Controller
                 ->with('memberSeason.member')])
             ->withExists(['allocations as occupied' => fn ($query) => $query->where('status', '!=', Allocation::STATUS_CANCELLED)])
             ->get()->keyBy('unit_id');
-        $units = $location->units()->orderBy('code')->get()->map(function ($unit) use ($enrollments, $allocation, $season, $pricing) {
+        $units = $location->units()->orderBy('code')->get()->map(function ($unit) use ($request, $enrollments, $allocation, $season, $pricing, $swaps) {
             $enrollment = $enrollments->get($unit->id);
             $rule = $enrollment && ! $enrollment->occupied
                 ? $pricing->resolve($season->id, $enrollment->category, $allocation->memberSeason->category)
                 : null;
+            $active = $enrollment?->allocations ?? collect();
+            $holder = $active->first();
+            $swap = null;
+            if ($holder && $active->count() === 1
+                && $request->user()->id === $allocation->memberSeason->member_id
+                && $holder->id !== $allocation->id) {
+                $proposerSnapshot = $swaps->snapshot($allocation, $holder);
+                $recipientSnapshot = $swaps->snapshot($holder, $allocation);
+                if ($proposerSnapshot && $recipientSnapshot) {
+                    $swap = [
+                        'allocation_id' => $holder->id,
+                        'recipient_name' => $holder->memberSeason->member->last_name.' '.$holder->memberSeason->member->first_name,
+                        'recipient_current_price' => $recipientSnapshot['amount_due'],
+                        'recipient_settled' => (string) collect($recipientSnapshot['settlements'])
+                            ->reduce(fn (BigDecimal $total, array $settlement) => $total->plus($settlement['amount']), BigDecimal::zero())
+                            ->toScale(2),
+                        'proposer_price' => $proposerSnapshot['new_price'],
+                        'recipient_price' => $recipientSnapshot['new_price'],
+                        'recipient_status' => $recipientSnapshot['status'],
+                        'proposer_fingerprint' => $swaps->fingerprint($proposerSnapshot),
+                        'recipient_fingerprint' => $swaps->fingerprint($recipientSnapshot),
+                    ];
+                }
+            }
 
             return [
                 'id' => $unit->id,
@@ -51,12 +77,13 @@ class AllocationSwitchController extends Controller
                 'unit_season_id' => $enrollment?->id,
                 'availability' => ! $enrollment ? 'not_enrolled' : ($enrollment->occupied ? 'occupied' : 'available'),
                 'current' => $enrollment?->id === $allocation->unit_season_id,
-                'holders' => $enrollment ? $enrollment->allocations->map(fn (Allocation $item) =>
+                'holders' => $enrollment ? $active->map(fn (Allocation $item) =>
                     $item->memberSeason->member->last_name.' '.$item->memberSeason->member->first_name)->unique()->values() : [],
                 'price' => $rule?->price,
+                'swap' => $swap,
             ];
         });
-        $paid = $this->settled($allocation->id);
+        $paid = $payments->settled($allocation->id);
 
         return response()->json([
             'location' => ['name' => $location->name, 'layout' => $layouts->layoutData($location), 'units' => $units],
@@ -69,7 +96,7 @@ class AllocationSwitchController extends Controller
         ])->header('Cache-Control', 'no-store');
     }
 
-    public function switch(Request $request, Allocation $allocation, AllocationService $allocations, PricingService $pricing): JsonResponse
+    public function switch(Request $request, Allocation $allocation, AllocationService $allocations, PricingService $pricing, AllocationPaymentService $payments): JsonResponse
     {
         $data = $request->validate([
             'unit_season_id' => ['required', 'integer'],
@@ -80,12 +107,13 @@ class AllocationSwitchController extends Controller
             'expected_price' => ['required', 'numeric', 'min:0'],
         ]);
 
-        return DB::transaction(function () use ($request, $allocation, $allocations, $pricing, $data) {
+        return DB::transaction(function () use ($request, $allocation, $allocations, $pricing, $payments, $data) {
             PaymentProcessingLock::acquire();
-            $allocations->lockSeason($allocation->unitSeason->season_id);
+            $current = Allocation::with('unitSeason')->findOrFail($allocation->id);
+            $allocations->lockSeason($current->unitSeason->season_id);
             $allocation = Allocation::with(['memberSeason', 'unitSeason.unit', 'unitSeason.season'])->lockForUpdate()->findOrFail($allocation->id);
             $this->authorizeSwitch($request, $allocation);
-            $paid = $this->settled($allocation->id);
+            $paid = $payments->settled($allocation->id);
             abort_unless($allocation->unit_season_id === (int) $data['expected_unit_season_id']
                 && $allocation->status === $data['expected_status']
                 && BigDecimal::of($allocation->amount_due)->isEqualTo((string) $data['expected_amount_due'])
@@ -100,39 +128,10 @@ class AllocationSwitchController extends Controller
             $price = BigDecimal::of($rule->price);
             abort_unless($price->isEqualTo((string) $data['expected_price']), 409, 'The price changed. Reload and try again.');
 
-            $remaining = $price;
-            foreach (DB::table('settlements')->where('allocation_id', $allocation->id)->orderBy('id')->lockForUpdate()->get() as $settlement) {
-                $amount = BigDecimal::of((string) $settlement->amount);
-                $keep = BigDecimal::min($amount, $remaining);
-                if ($keep->isZero()) {
-                    DB::table('settlements')->where('id', $settlement->id)->delete();
-                } elseif ($keep->isLessThan($amount)) {
-                    DB::table('settlements')->where('id', $settlement->id)->update(['amount' => (string) $keep->toScale(2), 'updated_at' => now()]);
-                }
-                $remaining = $remaining->minus($keep);
-            }
-            $samePrice = $price->isEqualTo($allocation->amount_due);
-            $status = $samePrice && in_array($allocation->status, [Allocation::STATUS_CONFIRMED, Allocation::STATUS_PAID], true)
-                ? $allocation->status
-                : ($remaining->isZero() ? Allocation::STATUS_CONFIRMED : Allocation::STATUS_PENDING);
-            $allocation->forceFill([
-                'unit_season_id' => $unit->id,
-                'amount_due' => (string) $price->toScale(2),
-                'status' => $status,
-                'expiry_started_at' => $status === Allocation::STATUS_PENDING ? now() : $allocation->expiry_started_at,
-            ])->save();
+            $payments->applyPrice($allocation, $price);
+            $allocation->forceFill(['unit_season_id' => $unit->id])->save();
 
-            return response()->json(['status' => $status]);
+            return response()->json(['status' => $allocation->status]);
         });
-    }
-
-    private function settled(int $allocationId): BigDecimal
-    {
-        $total = BigDecimal::zero();
-        foreach (DB::table('settlements')->where('allocation_id', $allocationId)->pluck('amount') as $amount) {
-            $total = $total->plus((string) $amount);
-        }
-
-        return $total;
     }
 }

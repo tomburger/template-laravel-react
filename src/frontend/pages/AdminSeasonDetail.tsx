@@ -20,6 +20,7 @@ import AllocationEditDrawer from './seasonDetail/AllocationEditDrawer';
 import AllocationCreateDrawer, { AllocationTarget } from './seasonDetail/AllocationCreateDrawer';
 import MembersTab from './seasonDetail/MembersTab';
 import UnitsTab from './seasonDetail/UnitsTab';
+import SeasonAllocationSwaps from './seasonDetail/SeasonAllocationSwaps';
 import { AllocationFilter, AllocationsByEnrollment } from './seasonDetail/shared';
 
 type Tab = 'members' | 'units';
@@ -142,6 +143,7 @@ const AdminSeasonDetail: React.FC = () => {
           {loading && !canEdit && <div role="status">{t('common.loading')}</div>}
 
           {season && canEdit && <>
+          <SeasonAllocationSwaps seasonId={seasonId} />
           <ul className="nav nav-tabs mb-3">
             <li className="nav-item">
               <button className={`nav-link ${tab === 'members' ? 'active' : ''}`} onClick={() => setTab('members')}>

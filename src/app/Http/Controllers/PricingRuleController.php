@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\PricingRuleRequest;
 use App\Models\PricingRule;
 use App\Services\PricingService;
+use App\Services\PaymentProcessingLock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PricingRuleController extends Controller
 {
@@ -41,7 +43,12 @@ class PricingRuleController extends Controller
      */
     public function store(PricingRuleRequest $request): JsonResponse
     {
-        $rule = PricingRule::create($request->validated());
+        $data = $request->validated();
+        $rule = DB::transaction(function () use ($data) {
+            PaymentProcessingLock::acquire();
+
+            return PricingRule::create($data);
+        });
 
         return response()->json(['rule' => $this->present($rule->load('season:id,name'))], 201);
     }
@@ -61,7 +68,10 @@ class PricingRuleController extends Controller
     public function update(PricingRuleRequest $request, PricingRule $pricingRule): JsonResponse
     {
         $data = $request->validated();
-        $pricingRule->update($data + ['season_id' => null, 'unit_category' => null, 'member_category' => null]);
+        DB::transaction(function () use ($pricingRule, $data) {
+            PaymentProcessingLock::acquire();
+            $pricingRule->update($data + ['season_id' => null, 'unit_category' => null, 'member_category' => null]);
+        });
 
         return response()->json(['rule' => $this->present($pricingRule->load('season:id,name'))]);
     }
@@ -75,7 +85,10 @@ class PricingRuleController extends Controller
      */
     public function destroy(PricingRule $pricingRule): JsonResponse
     {
-        $pricingRule->delete();
+        DB::transaction(function () use ($pricingRule) {
+            PaymentProcessingLock::acquire();
+            $pricingRule->delete();
+        });
 
         return response()->json(['message' => 'Pricing rule deleted']);
     }

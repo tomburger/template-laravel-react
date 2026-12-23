@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import PageLayout from '../components/PageLayout';
 import DefaultAdminWarning from '../components/DefaultAdminWarning';
 import MemberAllocations from '../components/MemberAllocations';
+import AllocationSwapInbox from '../components/AllocationSwapInbox';
 import type { MemberAllocation } from '../components/MemberAllocations';
 import MemberPayment from '../components/MemberPayment';
 import MemberSeasons from '../components/MemberSeasons';
@@ -242,10 +243,11 @@ const Home: React.FC = () => {
                   <MemberPayment allocation={paymentAllocation} onBack={() => setPaymentAllocation(null)} />
                 ) : (
                   <>
+                    <AllocationSwapInbox refreshKey={seasonsVersion} onChanged={() => setSeasonsVersion((version) => version + 1)} />
                     <MemberSeasons key={`seasons-${user?.id}-${seasonsVersion}`}
                       onSelectSeason={(season) => setSelectedSeason({ ...season, mode: 'select' })}
                       onViewMap={(season) => setSelectedSeason({ ...season, mode: 'view' })} />
-                    <MemberAllocations key={`allocations-${user?.id}`} onCancelled={() => setSeasonsVersion((version) => version + 1)} onShowPayment={setPaymentAllocation} />
+                    <MemberAllocations key={`allocations-${user?.id}`} refreshKey={seasonsVersion} onCancelled={() => setSeasonsVersion((version) => version + 1)} onShowPayment={setPaymentAllocation} />
                   </>
                 )
               )}

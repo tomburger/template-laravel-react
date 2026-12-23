@@ -205,6 +205,15 @@ covered by recorded settlements, and otherwise pending. A pending result starts
 a new expiry period. Excess payments become unallocated rather than being
 refunded automatically. If the price is unchanged, an already confirmed or
 paid status is preserved. Manual paid status does not create a settlement.
+Members can also propose exchanging two occupied units in the same location and
+season. The other member reviews the proposal and both members' destination
+prices and recorded payments on the map, then accepts or rejects it; the
+proposer can withdraw a pending request. Acceptance applies the current pricing
+and payment rules separately to both allocations in one transaction. Changes to
+either allocation, its settlements or the applicable prices invalidate the
+proposal. Season owners can view pending requests from the season page and
+remove them manually after they are more than one week old. Requests never
+expire automatically.
 The season dashboard's allocation layout shows each enrolled location's units,
 their availability, active assignees and cancellation counts. Cancelled
 allocations do not make a unit unavailable. Season owners can select an enrolled

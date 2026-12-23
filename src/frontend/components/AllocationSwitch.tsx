@@ -14,6 +14,17 @@ type SwitchUnit = {
   current: boolean;
   holders: string[];
   price: string | null;
+  swap: {
+    allocation_id: number;
+    recipient_name: string;
+    recipient_current_price: string;
+    recipient_settled: string;
+    proposer_price: string;
+    recipient_price: string;
+    recipient_status: string;
+    proposer_fingerprint: string;
+    recipient_fingerprint: string;
+  } | null;
 };
 
 type SwitchData = {
@@ -50,27 +61,36 @@ const AllocationSwitch: React.FC<{ allocationId: number; onClose: () => void; on
   const units = data?.location.units.map((unit) => ({
     ...unit,
     availability: unit.current ? 'current' as const : unit.availability,
+    selectable: unit.availability === 'available' && unit.price !== null || unit.swap !== null,
     tooltip: `${t(unit.current ? 'plotSwitch.current' : `home.unitAvailability.${unit.availability}`)}${unit.holders.length ? `: ${unit.holders.join(', ')}` : ''}`,
   })) ?? [];
-  const selected = units.find((unit) => unit.id === selectedId && unit.availability === 'available' && unit.price !== null);
+  const selected = units.find((unit) => unit.id === selectedId && unit.selectable);
   const hasLayout = Boolean(data?.location.layout.image_url && data.location.layout.svg && !imageError);
   const formatMoney = (value: string | number) => new Intl.NumberFormat(i18n.language, { style: 'currency', currency: 'CZK' }).format(Number(value));
   const submit = async () => {
-    if (!data || !selected?.unit_season_id || selected.price === null || saving) return;
+    if (!data || !selected?.unit_season_id || saving) return;
     try {
       setSaving(true);
       setError(null);
-      await axios.post(`/api/allocations/${allocationId}/switch`, {
-        unit_season_id: selected.unit_season_id,
-        expected_unit_season_id: data.allocation.unit_season_id,
-        expected_amount_due: data.allocation.amount_due,
-        expected_status: data.allocation.status,
-        expected_settled: data.allocation.settled,
-        expected_price: selected.price,
-      }, authRequestOptions());
+      if (selected.swap) {
+        await axios.post(`/api/allocations/${allocationId}/swaps`, {
+          recipient_allocation_id: selected.swap.allocation_id,
+          proposer_fingerprint: selected.swap.proposer_fingerprint,
+          recipient_fingerprint: selected.swap.recipient_fingerprint,
+        }, authRequestOptions());
+      } else if (selected.price !== null) {
+        await axios.post(`/api/allocations/${allocationId}/switch`, {
+          unit_season_id: selected.unit_season_id,
+          expected_unit_season_id: data.allocation.unit_season_id,
+          expected_amount_due: data.allocation.amount_due,
+          expected_status: data.allocation.status,
+          expected_settled: data.allocation.settled,
+          expected_price: selected.price,
+        }, authRequestOptions());
+      }
       onSwitched();
     } catch (err) {
-      setError(apiErrorMessage(err, t('plotSwitch.saveFailed')));
+      setError(apiErrorMessage(err, t(selected.swap ? 'allocationSwap.proposalFailed' : 'plotSwitch.saveFailed')));
     } finally {
       setSaving(false);
     }
@@ -97,7 +117,7 @@ const AllocationSwitch: React.FC<{ allocationId: number; onClose: () => void; on
           {hasLayout && data.location.layout.image_url && data.location.layout.svg ? (
             <LocationLayoutViewer imageUrl={data.location.layout.image_url} svg={data.location.layout.svg} units={units}
               selection={{ units, selectedId, onSelect: (id) => {
-                if (!saving && units.some((unit) => unit.id === id && unit.availability === 'available' && unit.price !== null)) setSelectedId(id);
+                if (!saving && units.some((unit) => unit.id === id && unit.selectable)) setSelectedId(id);
               } }} onImageError={() => setImageError(true)} onInvalidSvg={() => setImageError(true)} />
           ) : <div className="alert alert-warning">{t('home.layoutUnavailable')}</div>}
           <details key={`switch-${hasLayout}`} className="mt-3" open={!hasLayout}>
@@ -107,16 +127,17 @@ const AllocationSwitch: React.FC<{ allocationId: number; onClose: () => void; on
               {units.map((unit) => (
                 <div key={unit.id} className="form-check">
                   <input className="form-check-input" type="radio" name="switch-unit" id={`switch-unit-${unit.id}`}
-                    disabled={unit.availability !== 'available' || unit.price === null}
+                    disabled={!unit.selectable}
                     checked={selectedId === unit.id} onChange={() => setSelectedId(unit.id)} />
                   <label className="form-check-label" htmlFor={`switch-unit-${unit.id}`}>
                     {unit.code} · {unit.tooltip}{unit.availability === 'available' ? ` · ${unit.price === null ? t('plotSwitch.noPrice') : formatMoney(unit.price)}` : ''}
+                    {unit.swap && ` · ${t('allocationSwap.swapWith', { name: unit.swap.recipient_name })}`}
                   </label>
                 </div>
               ))}
             </fieldset>
           </details>
-          {selected?.price !== null && selected && (
+          {selected?.price !== null && selected && !selected.swap && (
             <div className="alert alert-info mt-3">
               <div>{t('home.selectedUnit')}: {selected.code}</div>
               <div>{t('plotSwitch.priceSummary', { old: formatMoney(data.allocation.amount_due), price: formatMoney(selected.price), paid: formatMoney(data.allocation.settled) })}</div>
@@ -124,8 +145,29 @@ const AllocationSwitch: React.FC<{ allocationId: number; onClose: () => void; on
               <div>{t('plotSwitch.statusHint')}</div>
             </div>
           )}
+          {selected?.swap && (
+            <div className="alert alert-info mt-3">
+              <div>{t('allocationSwap.proposalSummary', {
+                proposer: formatMoney(selected.swap.proposer_price),
+                recipient: formatMoney(selected.swap.recipient_price),
+                name: selected.swap.recipient_name,
+              })}</div>
+              <div>{t('allocationSwap.proposerPaymentSummary', {
+                old: formatMoney(data.allocation.amount_due),
+                paid: formatMoney(data.allocation.settled),
+                price: formatMoney(selected.swap.proposer_price),
+              })}</div>
+              <div>{t('allocationSwap.recipientPaymentSummary', {
+                name: selected.swap.recipient_name,
+                old: formatMoney(selected.swap.recipient_current_price),
+                paid: formatMoney(selected.swap.recipient_settled),
+                price: formatMoney(selected.swap.recipient_price),
+              })}</div>
+              <div>{t('plotSwitch.statusHint')}</div>
+            </div>
+          )}
           <button type="button" className="btn btn-primary mt-3" onClick={() => void submit()} disabled={!selected || saving || Boolean(error)}>
-            {saving ? t('adminUsers.saving') : t('plotSwitch.confirm')}
+            {saving ? t('adminUsers.saving') : t(selected?.swap ? 'allocationSwap.propose' : 'plotSwitch.confirm')}
           </button>
         </>
       )}

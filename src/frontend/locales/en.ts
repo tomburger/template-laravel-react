@@ -1,4 +1,16 @@
 const en = {
+  plotSwitch: {
+    title: 'Switch plot',
+    current: 'Current plot',
+    choose: 'Choose a free plot',
+    noPrice: 'No matching price',
+    priceSummary: 'Current price: {{old}}; new price: {{price}}; payments applied: {{paid}}.',
+    excess: '{{amount}} will be left unallocated; no refund is sent automatically.',
+    statusHint: 'When the price changes, free or fully covered allocations are confirmed; otherwise they become pending.',
+    confirm: 'Confirm switch',
+    loadFailed: 'Failed to load the plot map.',
+    saveFailed: 'Failed to switch the plot.',
+  },
   spreadsheet: {
     export: 'Export XLSX',
     print: 'Print',
@@ -484,6 +496,8 @@ const en = {
     paymentBankMissing: 'The location has no bank account configured yet. A payment QR code cannot be shown.',
     paymentInvalid: 'The payment details are invalid or exceed the QR payment format limits. Contact the location manager.',
     paymentAlreadyPaid: 'This allocation is marked as paid.',
+    paymentFullyCovered: 'Recorded payments cover this allocation.',
+    outstandingAmount: 'Outstanding amount',
     paymentQrFailed: 'Failed to generate the payment QR code.',
     paymentQrAlt: 'Payment QR code',
     memberDetails: '$t(terminology.memberSingular): details',

@@ -10,6 +10,7 @@ use App\Http\Controllers\MemberAllocationController;
 use App\Http\Controllers\MemberSeasonController;
 use App\Http\Controllers\MemberUnitSelectionController;
 use App\Http\Controllers\AllocationController;
+use App\Http\Controllers\AllocationSwitchController;
 use App\Http\Controllers\AllocationExpiryController;
 use App\Http\Controllers\PricingRuleController;
 use App\Http\Controllers\PaymentController;
@@ -56,6 +57,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/user/seasons/{season}/allocations', [MemberUnitSelectionController::class, 'store']);
     Route::get('/user/allocations', [MemberAllocationController::class, 'index']);
     Route::post('/user/allocations/{allocation}/cancel', [MemberAllocationController::class, 'cancel']);
+    Route::get('/allocations/{allocation}/switch', [AllocationSwitchController::class, 'show']);
+    Route::post('/allocations/{allocation}/switch', [AllocationSwitchController::class, 'switch']);
 });
 
 Route::middleware(['auth:sanctum'])->group(function () {

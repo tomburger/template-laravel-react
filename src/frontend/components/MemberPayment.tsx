@@ -19,13 +19,14 @@ const MemberPayment: React.FC<Props> = ({ allocation, onBack }) => {
   const bankCode = allocation.payment_bank_code ?? '';
   const calculatedIban = ibanFromCzechBankAccount(account, bankCode);
   const ibanMismatch = !!iban && (!!account || !!bankCode) && calculatedIban !== normalizeIban(iban);
-  const validAmount = /^\d{1,7}(?:\.\d{1,2})?$/.test(allocation.amount_due)
-    && Number(allocation.amount_due) <= 9999999.99;
-  const isFree = validAmount && Number(allocation.amount_due) === 0;
+  const validAmount = /^\d{1,7}(?:\.\d{1,2})?$/.test(allocation.outstanding)
+    && Number(allocation.outstanding) <= 9999999.99;
+  const isFree = Number(allocation.amount_due) === 0;
+  const isCovered = validAmount && Number(allocation.outstanding) === 0;
   const validSymbol = /^\d{1,10}$/.test(allocation.variable_symbol);
-  const canPay = !isFree && (allocation.status === 'pending' || allocation.status === 'confirmed');
+  const canPay = !isCovered && (allocation.status === 'pending' || allocation.status === 'confirmed');
   const payload = canPay && validIban && validAmount && validSymbol && !ibanMismatch
-    ? `SPD*1.0*ACC:${iban}*AM:${Number(allocation.amount_due).toFixed(2)}*CC:CZK*X-VS:${allocation.variable_symbol}`
+    ? `SPD*1.0*ACC:${iban}*AM:${Number(allocation.outstanding).toFixed(2)}*CC:CZK*X-VS:${allocation.variable_symbol}`
     : null;
 
   useEffect(() => {
@@ -46,9 +47,10 @@ const MemberPayment: React.FC<Props> = ({ allocation, onBack }) => {
     return () => { active = false; };
   }, [payload]);
 
-  const price = validAmount
-    ? new Intl.NumberFormat(i18n.language, { style: 'currency', currency: 'CZK' }).format(Number(allocation.amount_due))
-    : allocation.amount_due;
+  const outstanding = validAmount
+    ? new Intl.NumberFormat(i18n.language, { style: 'currency', currency: 'CZK' }).format(Number(allocation.outstanding))
+    : allocation.outstanding;
+  const price = new Intl.NumberFormat(i18n.language, { style: 'currency', currency: 'CZK' }).format(Number(allocation.amount_due));
 
   return (
     <section className="mt-4" aria-labelledby="payment-heading">
@@ -72,6 +74,12 @@ const MemberPayment: React.FC<Props> = ({ allocation, onBack }) => {
         )}
         <dt>{t('adminSeasonDetail.amountDue')}</dt>
         <dd>{price}</dd>
+        {!isFree && allocation.status !== 'paid' && (
+          <>
+            <dt>{t('home.outstandingAmount')}</dt>
+            <dd>{outstanding}</dd>
+          </>
+        )}
         {!isFree && (
           <>
             <dt>{t('adminSeasonDetail.variableSymbol')}</dt>
@@ -82,7 +90,7 @@ const MemberPayment: React.FC<Props> = ({ allocation, onBack }) => {
       {isFree ? (
         <div className="alert alert-info">{t('home.noPaymentRequired')}</div>
       ) : !canPay ? (
-        <div className="alert alert-info">{t('home.paymentAlreadyPaid')}</div>
+        <div className="alert alert-info">{t(allocation.status === 'paid' ? 'home.paymentAlreadyPaid' : 'home.paymentFullyCovered')}</div>
       ) : !allocation.payment_iban ? (
         <div className="alert alert-warning" role="alert">{t('home.paymentBankMissing')}</div>
       ) : ibanMismatch ? (

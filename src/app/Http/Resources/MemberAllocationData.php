@@ -3,12 +3,19 @@
 namespace App\Http\Resources;
 
 use App\Models\Allocation;
+use Brick\Math\BigDecimal;
+use Illuminate\Support\Facades\DB;
 
 class MemberAllocationData
 {
     public static function fromAllocation(Allocation $allocation): array
     {
         $location = $allocation->unitSeason->unit->location;
+        $settled = BigDecimal::zero();
+        foreach (DB::table('settlements')->where('allocation_id', $allocation->id)->pluck('amount') as $amount) {
+            $settled = $settled->plus((string) $amount);
+        }
+        $outstanding = BigDecimal::max(BigDecimal::zero(), BigDecimal::of($allocation->amount_due)->minus($settled));
 
         return [
             'id' => $allocation->id,
@@ -21,6 +28,7 @@ class MemberAllocationData
             'unit_code' => $allocation->unitSeason->unit->code,
             'status' => $allocation->status,
             'amount_due' => $allocation->amount_due,
+            'outstanding' => (string) $outstanding->toScale(2),
             'variable_symbol' => $allocation->variable_symbol,
         ];
     }

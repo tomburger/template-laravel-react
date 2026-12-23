@@ -9,11 +9,13 @@ interface Props {
   busy: boolean;
   canEdit: boolean;
   canAllocate: boolean;
+  canSwitch: boolean;
   onEdit: (item: Allocation) => void;
+  onSwitch: (item: Allocation) => void;
   onAllocate: () => void;
 }
 
-const AllocationCell: React.FC<Props> = ({ items, label, busy, canEdit, canAllocate, onEdit, onAllocate }) => {
+const AllocationCell: React.FC<Props> = ({ items, label, busy, canEdit, canAllocate, canSwitch, onEdit, onSwitch, onAllocate }) => {
   const { t, i18n } = useTranslation();
   const active = items?.some((item) => item.status !== 'cancelled') ?? false;
   const formatPrice = (value: string) =>
@@ -29,6 +31,11 @@ const AllocationCell: React.FC<Props> = ({ items, label, busy, canEdit, canAlloc
           {canEdit && <button className="btn btn-sm btn-outline-dark py-0" disabled={busy} onClick={() => onEdit(item)}>
             {t('adminSeasonDetail.editAllocationShort')}
           </button>}
+          {canEdit && canSwitch && item.status !== 'cancelled' && (
+            <button type="button" className="btn btn-sm btn-outline-primary py-0" disabled={busy} onClick={() => onSwitch(item)}>
+              {t('plotSwitch.title')}
+            </button>
+          )}
         </div>
       ))}
       {!active && <span className="text-muted">{t('adminSeasonDetail.notAllocated')}</span>}

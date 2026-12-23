@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import PageLayout from '../components/PageLayout';
+import AllocationSwitch from '../components/AllocationSwitch';
 import { useConfirm } from '../components/useConfirm';
 import { useAuth } from '../context/AuthContext';
 import { getEndpoints } from '../services/endpoints/endpoints';
@@ -51,6 +52,7 @@ const AdminSeasonDetail: React.FC = () => {
   const [unitFilter, setUnitFilter] = useState<AllocationFilter>('all');
   const [allocationTarget, setAllocationTarget] = useState<AllocationTarget | null>(null);
   const [editingAllocation, setEditingAllocation] = useState<Allocation | null>(null);
+  const [switchingAllocation, setSwitchingAllocation] = useState<Allocation | null>(null);
   const [allocationCreated, setAllocationCreated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -162,6 +164,7 @@ const AdminSeasonDetail: React.FC = () => {
             <MembersTab
               seasonId={seasonId}
               canEdit={canEdit}
+              canSwitch={season.status === 'open' || season.status === 'reserved'}
               busy={busy}
               run={run}
               enrollments={memberEnrollments}
@@ -173,6 +176,7 @@ const AdminSeasonDetail: React.FC = () => {
                 setAllocationCreated(false);
                 setEditingAllocation(allocation);
               }}
+              onSwitchAllocation={setSwitchingAllocation}
               onAllocate={(id) => setAllocationTarget({ kind: 'member', id })}
               onChanged={load}
               onConfirmRemove={(name) => confirmRemoval({
@@ -184,6 +188,7 @@ const AdminSeasonDetail: React.FC = () => {
             <UnitsTab
               seasonId={seasonId}
               canEdit={canEdit}
+              canSwitch={season.status === 'open' || season.status === 'reserved'}
               busy={busy}
               run={run}
               enrollments={unitEnrollments}
@@ -195,6 +200,7 @@ const AdminSeasonDetail: React.FC = () => {
                 setAllocationCreated(false);
                 setEditingAllocation(allocation);
               }}
+              onSwitchAllocation={setSwitchingAllocation}
               onAllocate={(id) => setAllocationTarget({ kind: 'unit', id })}
               onChanged={load}
               onConfirmRemove={(name) => confirmRemoval({
@@ -223,6 +229,7 @@ const AdminSeasonDetail: React.FC = () => {
       />
       <AllocationEditDrawer
         allocation={editingAllocation}
+        canSwitch={false}
         newlyCreated={allocationCreated}
         onClose={() => setEditingAllocation(null)}
         onSaved={() => {
@@ -242,6 +249,10 @@ const AdminSeasonDetail: React.FC = () => {
           setEditingAllocation(null);
         } : undefined}
       />
+      {switchingAllocation && <AllocationSwitch allocationId={switchingAllocation.id} onClose={() => setSwitchingAllocation(null)} onSwitched={() => {
+        setSwitchingAllocation(null);
+        void load();
+      }} />}
       {removalDialog}
     </PageLayout>
   );

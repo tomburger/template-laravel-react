@@ -1,6 +1,18 @@
 import type en from './en';
 
 const cs: typeof en = {
+  plotSwitch: {
+    title: 'Změnit záhonek',
+    current: 'Současný záhonek',
+    choose: 'Vyberte volný záhonek',
+    noPrice: 'Chybí cenové pravidlo',
+    priceSummary: 'Současná cena: {{old}}; nová cena: {{price}}; přiřazené platby: {{paid}}.',
+    excess: 'Částka {{amount}} zůstane nepřiřazená; peníze se automaticky nevracejí.',
+    statusHint: 'Při změně ceny se bezplatná nebo plně uhrazená přidělení potvrdí; ostatní budou čekat.',
+    confirm: 'Potvrdit změnu',
+    loadFailed: 'Nepodařilo se načíst plánek.',
+    saveFailed: 'Nepodařilo se změnit záhonek.',
+  },
   spreadsheet: {
     export: 'Export XLSX',
     print: 'Tisk',
@@ -486,6 +498,8 @@ const cs: typeof en = {
     paymentBankMissing: 'Lokalita zatím nemá nastavený bankovní účet. Platební QR kód nelze zobrazit.',
     paymentInvalid: 'Platební údaje jsou neplatné nebo překračují limity formátu QR platby. Kontaktujte správce lokality.',
     paymentAlreadyPaid: 'Toto přidělení je označeno jako zaplacené.',
+    paymentFullyCovered: 'Evidované platby pokrývají toto přidělení.',
+    outstandingAmount: 'Zbývá uhradit',
     paymentQrFailed: 'Platební QR kód se nepodařilo vytvořit.',
     paymentQrAlt: 'QR kód pro platbu',
     memberDetails: '$t(terminology.memberSingular): údaje',

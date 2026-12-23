@@ -74,7 +74,7 @@ class AllocationExpiryController extends Controller
             ->whereHas('unitSeason', fn ($query) => $query->where('season_id', $season->id))
             ->where('status', Allocation::STATUS_PENDING)
             ->where('amount_due', '>', 0)
-            ->where('created_at', '<=', now()->utc()->subHours($season->allocation_expiry_days * 24))
+            ->whereRaw('COALESCE(expiry_started_at, created_at) <= ?', [now()->utc()->subHours($season->allocation_expiry_days * 24)])
             ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('settlements')
                 ->whereColumn('settlements.allocation_id', 'allocations.id'));
     }

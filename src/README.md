@@ -197,6 +197,14 @@ Enrolled members can view the map and active assignee names for their open and
 reserved seasons, both during selection and afterward. Cancelled allocations
 and payment details are not shown on the map. A list remains available when the
 layout image is unavailable or cannot be used.
+Members and season owners can switch a non-cancelled allocation to a free,
+enrolled unit in the same location during an open or reserved season. The
+destination uses its current pricing rule; the allocation and variable symbol
+stay the same. When the price changes, it becomes confirmed if free or fully
+covered by recorded settlements, and otherwise pending. A pending result starts
+a new expiry period. Excess payments become unallocated rather than being
+refunded automatically. If the price is unchanged, an already confirmed or
+paid status is preserved. Manual paid status does not create a settlement.
 The season dashboard's allocation layout shows each enrolled location's units,
 their availability, active assignees and cancellation counts. Cancelled
 allocations do not make a unit unavailable. Season owners can select an enrolled
@@ -212,7 +220,7 @@ existing symbols remain unchanged when codes change. The sequence avoids
 symbols already in use and does not reuse generated sequence numbers.
 Members can view payment details for non-cancelled allocations in open or reserved seasons. The payment
 view generates a Czech QR Platba code locally from the location's payment IBAN,
-the amount in CZK and the variable symbol when valid. Location owners and content
+the outstanding amount in CZK and the variable symbol when valid. Location owners and content
 managers can set or clear a Czech account number (including its optional prefix),
 bank code, and IBAN when editing a location. The editor calculates the IBAN for
 matching details but allows a separate IBAN to be entered. Members can see the

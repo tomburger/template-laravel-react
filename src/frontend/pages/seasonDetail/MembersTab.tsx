@@ -10,6 +10,7 @@ import { AllocationFilter, AllocationsByEnrollment, RunAction, matchesFilter } f
 interface Props {
   seasonId: number;
   canEdit: boolean;
+  canSwitch: boolean;
   busy: boolean;
   run: RunAction;
   enrollments: MemberEnrollment[];
@@ -18,6 +19,7 @@ interface Props {
   filter: AllocationFilter;
   onFilterChange: (filter: AllocationFilter) => void;
   onEditAllocation: (allocation: Allocation) => void;
+  onSwitchAllocation: (allocation: Allocation) => void;
   onAllocate: (memberSeasonId: number) => void;
   onChanged: () => void;
   onConfirmRemove: (name: string) => Promise<boolean>;
@@ -26,6 +28,7 @@ interface Props {
 const MembersTab: React.FC<Props> = ({
   seasonId,
   canEdit,
+  canSwitch,
   busy,
   run,
   enrollments,
@@ -34,6 +37,7 @@ const MembersTab: React.FC<Props> = ({
   filter,
   onFilterChange,
   onEditAllocation,
+  onSwitchAllocation,
   onAllocate,
   onChanged,
   onConfirmRemove,
@@ -112,8 +116,10 @@ const MembersTab: React.FC<Props> = ({
                     label={(a) => `${a.location_name} / ${a.unit_code}`}
                     busy={busy}
                     canEdit={canEdit}
+                    canSwitch={canSwitch}
                     canAllocate
                     onEdit={onEditAllocation}
+                    onSwitch={onSwitchAllocation}
                     onAllocate={() => onAllocate(item.id)}
                   />
                 </td>

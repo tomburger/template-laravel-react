@@ -407,6 +407,7 @@ const AdminSeasonDashboard: React.FC = () => {
       />
       <AllocationEditDrawer
         allocation={editingAllocation}
+        canSwitch={season?.status === 'open' || season?.status === 'reserved'}
         newlyCreated={allocationCreated}
         onClose={() => setEditingAllocation(null)}
         onSaved={() => {

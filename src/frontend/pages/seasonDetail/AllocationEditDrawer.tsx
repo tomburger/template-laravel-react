@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import RightDrawer from '../../components/RightDrawer';
+import AllocationSwitch from '../../components/AllocationSwitch';
 import { getEndpoints } from '../../services/endpoints/endpoints';
 import { Allocation, AllocationStatus, apiErrorMessage, authRequestOptions } from '../../services/apiHelpers';
 import { STATUS_TRANSITIONS } from './shared';
@@ -13,6 +14,7 @@ interface Props {
   onSaved: () => void;
   onConfirmDelete: (variableSymbol: string) => Promise<boolean>;
   onAllocateMore?: () => void;
+  canSwitch: boolean;
 }
 
 type PricePreview =
@@ -20,7 +22,7 @@ type PricePreview =
   | { allocationId: number; status: 'loaded'; price: string | null }
   | { allocationId: number; status: 'error'; message: string };
 
-const AllocationEditDrawer: React.FC<Props> = ({ allocation, newlyCreated, onClose, onSaved, onConfirmDelete, onAllocateMore }) => {
+const AllocationEditDrawer: React.FC<Props> = ({ allocation, newlyCreated, onClose, onSaved, onConfirmDelete, onAllocateMore, canSwitch }) => {
   const { t, i18n } = useTranslation();
   const { updateAllocation, deleteAllocation } = getEndpoints();
   const [form, setForm] = useState({ amount_due: '', variable_symbol: '', status: 'pending' as AllocationStatus });
@@ -28,6 +30,7 @@ const AllocationEditDrawer: React.FC<Props> = ({ allocation, newlyCreated, onClo
   const [formError, setFormError] = useState<string | null>(null);
   const [pricePreview, setPricePreview] = useState<PricePreview | null>(null);
   const [priceReload, setPriceReload] = useState(0);
+  const [switching, setSwitching] = useState(false);
   const dirty = allocation && (
     form.amount_due !== allocation.amount_due ||
     form.variable_symbol !== allocation.variable_symbol ||
@@ -112,8 +115,9 @@ const AllocationEditDrawer: React.FC<Props> = ({ allocation, newlyCreated, onClo
   };
 
   return (
+    <>
     <RightDrawer
-      isOpen={allocation !== null}
+      isOpen={allocation !== null && !switching}
       onClose={onClose}
       title={t('adminSeasonDetail.editAllocation')}
       closeText={t('adminUsers.close')}
@@ -240,7 +244,17 @@ const AllocationEditDrawer: React.FC<Props> = ({ allocation, newlyCreated, onClo
           {dirty && <div className="form-text">{t('adminSeasonDetail.saveBeforeAllocating')}</div>}
         </div>
       )}
+      {allocation && canSwitch && allocation.status !== 'cancelled' && (
+        <button type="button" className="btn btn-outline-primary mt-3" onClick={() => setSwitching(true)} disabled={saving || Boolean(dirty)}>
+          {t('plotSwitch.title')}
+        </button>
+      )}
     </RightDrawer>
+    {allocation && switching && <AllocationSwitch allocationId={allocation.id} onClose={() => setSwitching(false)} onSwitched={() => {
+      setSwitching(false);
+      onSaved();
+    }} />}
+    </>
   );
 };
 

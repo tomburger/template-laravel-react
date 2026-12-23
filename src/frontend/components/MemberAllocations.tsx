@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import { AllocationStatus, SeasonStatus, apiErrorMessage, authRequestOptions } from '../services/apiHelpers';
 import { useConfirm } from './useConfirm';
+import AllocationSwitch from './AllocationSwitch';
 
 export type MemberAllocation = {
   id: number;
@@ -12,6 +13,7 @@ export type MemberAllocation = {
   unit_code: string;
   status: AllocationStatus;
   amount_due: string;
+  outstanding: string;
   variable_symbol: string;
   payment_iban: string | null;
   payment_account: string | null;
@@ -28,6 +30,7 @@ const MemberAllocations: React.FC<{ onCancelled: () => void; onShowPayment: (all
   const [cancelling, setCancelling] = useState<number | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [includeHistory, setIncludeHistory] = useState(false);
+  const [switching, setSwitching] = useState<number | null>(null);
   const cancelController = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -125,6 +128,11 @@ const MemberAllocations: React.FC<{ onCancelled: () => void; onShowPayment: (all
                       {t(Number(allocation.amount_due) === 0 ? 'home.allocationDetails' : 'home.paymentDetails')}
                     </button>
                   )}
+                  {allocation.season_status !== 'closed' && allocation.status !== 'cancelled' && (
+                    <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setSwitching(allocation.id)} disabled={cancelling !== null}>
+                      {t('plotSwitch.title')}
+                    </button>
+                  )}
                   {allocation.season_status !== 'closed' && (allocation.status === 'pending' || allocation.status === 'confirmed') && (
                     <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => void cancel(allocation)} disabled={cancelling !== null}>
                       {cancelling === allocation.id ? t('home.cancellingAllocation') : t('home.cancelAllocation')}
@@ -137,6 +145,11 @@ const MemberAllocations: React.FC<{ onCancelled: () => void; onShowPayment: (all
         </ul>
       )}
       {dialog}
+      {switching !== null && <AllocationSwitch allocationId={switching} onClose={() => setSwitching(null)} onSwitched={() => {
+        setSwitching(null);
+        setRefresh((value) => value + 1);
+        onCancelled();
+      }} />}
     </section>
   );
 };

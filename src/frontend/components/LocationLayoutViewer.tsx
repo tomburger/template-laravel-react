@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Unit } from '../services/apiHelpers';
 
 type ViewerUnit = Pick<Unit, 'id' | 'code' | 'category'> & { tooltip?: string };
-export type UnitAvailability = 'not_enrolled' | 'occupied' | 'available';
+export type UnitAvailability = 'not_enrolled' | 'occupied' | 'available' | 'current';
 type SelectableUnit = ViewerUnit & { availability: UnitAvailability };
 
 interface Props {
@@ -58,7 +58,7 @@ const sanitizeSvg = (source: string, size: { width: number; height: number } | n
 
   const coloredUnits = selection?.units ?? availability;
   if (coloredUnits) {
-    const colors: Record<UnitAvailability, string> = { not_enrolled: '#6c757d', occupied: '#dc3545', available: '#198754' };
+    const colors: Record<UnitAvailability, string> = { not_enrolled: '#6c757d', occupied: '#dc3545', available: '#198754', current: '#6f42c1' };
     root.querySelectorAll('[id^="unit-"]').forEach((node) => {
       const match = node.id.match(UNIT_ID);
       const unit = match ? coloredUnits.find((item) => item.id === Number(match[1])) : undefined;

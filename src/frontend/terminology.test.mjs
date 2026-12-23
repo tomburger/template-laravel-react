@@ -48,6 +48,22 @@ test('uses configured English forms and resolves names independently', () => {
     /Bed: A1/);
 });
 
+test('uses configured terminology in switch and swap labels in both languages', () => {
+  for (const [lng, singular, plural] of [['cs', 'Záhonek', 'Záhonky'], ['en', 'Bed', 'Beds']]) {
+    for (const key of ['plotSwitch.title', 'plotSwitch.current', 'plotSwitch.saveFailed', 'allocationSwap.exchange', 'allocationSwap.proposerPlot', 'allocationSwap.recipientPlot']) {
+      assert.match(i18n.t(key, { lng, current: 'A1', next: 'A2' }), new RegExp(singular), `${lng}: ${key}`);
+    }
+    for (const key of ['plotSwitch.choose', 'allocationSwap.title', 'allocationSwap.proposalFailed', 'allocationSwap.reviewTitle',
+      'allocationSwap.loadFailed', 'allocationSwap.responseFailed', 'allocationSwap.withdrawFailed', 'allocationSwap.ownerTitle',
+      'allocationSwap.noOwnerRequests', 'allocationSwap.ownerLoadFailed', 'allocationSwap.ownerRemoveFailed']) {
+      assert.match(i18n.t(key, { lng }), new RegExp(plural), `${lng}: ${key}`);
+    }
+  }
+  assert.match(i18n.t('allocationSwap.recipientPaymentSummary', {
+    lng: 'cs', name: 'Jana', old: '10', paid: '5', price: '20',
+  }), /Pěstitel Jana — cena: 10; přiřazené platby: 5; po výměně: 20/);
+});
+
 test('also supports terms of different grammatical genders', () => {
   i18n.addResourceBundle('cs', 'translation', { terminology: {
     memberSingular: 'Návštěvník', memberPlural: 'Návštěvníci',
@@ -57,6 +73,10 @@ test('also supports terms of different grammatical genders', () => {
     'Sedadlo: výběr pro sezónu Léto');
   assert.equal(i18n.t('adminSeasons.copied', { lng: 'cs', members: 1, units: 5 }),
     'Sezóna vytvořena. Zkopírované zápisy — Návštěvníci: 1, Sedadla: 5.');
+  assert.equal(i18n.t('allocationSwap.exchange', { lng: 'cs', current: 'A1', next: 'A2' }),
+    'Sedadlo — současné přidělení: A1; navržené: A2.');
+  assert.equal(i18n.t('plotSwitch.choose', { lng: 'cs' }),
+    'Sedadla: vyberte volnou položku nebo obsazenou pro návrh výměny');
 });
 
 test('rejects missing and malformed terminology instead of silently substituting defaults', async () => {

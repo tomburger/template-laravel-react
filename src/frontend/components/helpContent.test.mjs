@@ -99,3 +99,13 @@ test('uses configured standalone terminology in general and role-specific help',
   assert.match(members, /# Growers: management/);
   assert.doesNotMatch(members, /\{\{(?:member|unit)/);
 });
+
+test('uses configured unit terminology in swap guidance', () => {
+  for (const [language, singular, plural] of [['cs', 'Záhonek', 'Záhonky'], ['en', 'Bed', 'Beds']]) {
+    const home = getHelpContent('/', language, user);
+    const season = getHelpContent('/admin/seasons/1', language, { ...user, is_season_owner: true });
+    assert.match(home, new RegExp(`\\*\\*${singular}: (změnit|switch)\\*\\*`));
+    assert.match(season, new RegExp(`\\*\\*${plural}:`));
+    assert.doesNotMatch(home + season, /\{\{(?:member|unit)/);
+  }
+});
